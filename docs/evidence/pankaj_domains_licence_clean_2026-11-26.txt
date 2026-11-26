@@ -1,0 +1,40 @@
+PRANA-G - Pankaj's three domains after Raju Sir's licence rule of 23 Nov 2026 (keep only rows with a clear commercial licence:
+CC BY, CC0, Apache-2.0, MIT, US public domain; CC BY-SA / NC / unclear rows out of the main corpus). Checked 26 Nov 2026.
+Tokenizer for every bin: vocab32k_v2 sha256 10b3c5aecf6b81746bf86f8c18f8c576bf716a3620e7632e8fc2684006b51cdc (frozen). check_bins: PASS for all.
+Leakage: scripts/check_leakage.py against evals/ (3,619 questions, 13-token windows).
+
+1. Multi-step reasoning: multistep_real (NEW; old multistep 88.2M = generated arithmetic, counts as synthetic)
+   source nvidia/Nemotron-SFT-Math-v3, rows data_source=AoPS AND license=cc-by-4.0 AND tool_usage="without Python TIR"; unique problems
+   train 608,299,323 tokens / 24,543 docs   sha256 1c5b3570a19978cc4f36e2305c83e20544327b7683f7b19c56b9d803508f8b57
+   val     3,122,877 tokens /    124 docs   sha256 192ee97c281b764a881e1e5891108aa7ac08b6b0bfa688a1931659e59cbbfb56
+   licence cc-by-4.0 24,668 / 24,668 rows; leakage: 1 leaked (MMLU hs math test/116) -> that document removed (24,798 tokens); 0 GSM8K
+   manifest: source_id, exact_license_tag, split, token_count per row (sums equal the bins)
+   cross-domain: ~1% of sampled documents in Gokul's new math shards quote a multistep problem statement (122 of 12,285; different text)
+
+2. Engineering reasoning: eng_reasoning (NEW; replaces the 805.0M bin, sha 7f8e21d4..., which has no per-document source tag)
+   source Shaelesh's peS2o engineering Parts 1, 2, 4 (pes2o/s2orc, v3-fos-license); Part 3 never shared
+   train 1,121,086,571 tokens / 167,155 docs  sha256 74c2b0990af32f62a05817994c33046b7aaa8107f5d8e21c805fc951b4cc6dc2
+   val       5,849,192 tokens /     852 docs  sha256 370602ca44357bdcec0e8ad378c0b7a675cc47e688c07ba3285c9eb69454d667
+   parts: P1 15,241 docs 102,265,424 text tokens; P2 59,000 / 396,145,227; P4 93,766 / 628,357,105 (Shaelesh posted ~820.01M for P4)
+   licence per row: CC BY 167,484, CC0 492, public domain 31; duplicates: 0 inside and 0 between parts (paper id and full text)
+   leakage: 0 leaked, 24 partial
+   cross-domain (full title scan of Gokul's 21 Nov bins): 59,795 ER papers = 423.3M ER tokens also in scidisc (20,763 docs, 147.0M),
+   earth (26,973 docs, 193.8M), bio (12,772 docs, 90.1M); list given to Gokul; proposal: drop them from his bins.
+
+3. Physics + AI: physai v2 (unchanged, already on the Drive)
+   train 68,775,755 tokens / 13,519 docs  sha256 70b40a2ddcf1c39f2abb8695b642dc6d3d82c9ef3939213169c69639fc1e47fb (re-downloaded, identical)
+   val    1,330,502 tokens /    287 docs  sha256 8ef52426194ae3e2ddb1b0a748287477fa364c03810a957c996e6813cef16b80
+   13,806 / 13,806 rows matched to the bins with token counts: papers 3,704 CC BY; code 10,102 MIT 8,363 / Apache-2.0 1,387 /
+   BSD-3 312 / BSD-2 40; no GPL/LGPL. Raju Sir 23 Nov: 68.8M is enough background, the gap is structured reasoning QA for SFT.
+   SFT: desimfj/PHYSICS (MIT; only the 2,000-row test part is public): 1,000 English problems -> sft_prepare kept 992
+   (train 902 / val 44 / test 46), 0 contaminated, 8 too long. These are that benchmark's own test questions: never report PHYSICS scores.
+
+Other findings of 24-26 Nov (for the owners):
+ - Ravi cad_nurbs = SadilKhan/PartABC, licence cc-by-nc-sa-4.0 (Hugging Face card) -> not usable. Old CAD verified 840,606,093 train tokens.
+ - Gokul merged build_5fa642f9: math 2,401,678,585 / physics 2,102,025,284 / astro 901,948,331 train tokens; headers, sizes, ids,
+   EOS and sums OK (range probe); the new shards have no source or licence record; samples show raw arXiv LaTeX, OpenWebMath, Q&A pages,
+   LaTeX .aux lines and hex image data.
+ - Gokul LLM_full_rebuild_v1: bio 4,300,987,838 / earth 2,336,492,133 / scidisc 1,280,146,165; structure OK; sources pes2o, pubmed_central,
+   doab, copernicus, arxiv_abstracts, uniprot_swissprot, libretexts; no licence per row; scidisc & earth share 1,828 titles.
+ - numsim (Namit, now Avinash) 118.0M: NASA NTRS 38.6M (dropped by Raju Sir), OpenWebMath 60.6M (ODC-By web crawl, no row licence),
+   PMC 20.3M (CC BY 4.0, all 2,426 rows). A clean 39.9M CC BY/CC0 numsim (Swaraj's 4,368 papers) exists: docs/evidence/numsim_sha256_2026-11-09.txt.

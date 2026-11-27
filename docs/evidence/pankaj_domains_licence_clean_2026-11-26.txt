@@ -38,3 +38,13 @@ Other findings of 24-26 Nov (for the owners):
    doab, copernicus, arxiv_abstracts, uniprot_swissprot, libretexts; no licence per row; scidisc & earth share 1,828 titles.
  - numsim (Namit, now Avinash) 118.0M: NASA NTRS 38.6M (dropped by Raju Sir), OpenWebMath 60.6M (ODC-By web crawl, no row licence),
    PMC 20.3M (CC BY 4.0, all 2,426 rows). A clean 39.9M CC BY/CC0 numsim (Swaraj's 4,368 papers) exists: docs/evidence/numsim_sha256_2026-11-09.txt.
+
+UPDATE 27 Nov 2026 (final builds, both after Raju Sir's "physics+AI and multi-step still not complete"):
+ - multistep_real FINAL: full stream of the AoPS part of Nemotron (66.5% of the file, 1,085 x 64 MB, 0 failed): 68,091 unique problems,
+   all cc-by-4.0; train 1,819,801,515 / val 9,365,393 tokens (sha256 train 0ad23fc849e01aebb0af73b37b6ca092f7aedbb9f72cb71a642548ac05d42557,
+   val c3540b5b41ac00b3b352f2cd76ab35043316d96d4a9976f1ee81300f0fc52099); 5 documents removed for MMLU maths leakage (197,040 tokens).
+   Real AoPS CC BY supply is exhausted at ~1.83B (441,095 eligible rows, 433,297 repeat a problem); 2.1B needs ~0.27B more (synthetic or repeats).
+ - physai v3 FINAL: v2 + 33,169 arXiv papers (official licence URI CC BY 4.0 31,792 / CC0 1,377; categories physics.*, math.AP, cs.CE;
+   text from common-pile/arxiv_papers_filtered); train 701,313,016 / val 4,394,735 tokens (sha256 train
+   801e56b3e299a5e9639a6c72b45b8373ee730f00e84ce386afb565061048b440, val 0f25aef3f2e161f5d40b77037fe432a3ae49f9ff2b553190ae1d787338b60494);
+   new part 0 leaked. 79,257 papers qualify in arXiv metadata; only 33,740 are in Common Pile (rest newer) -> more needs arXiv LaTeX source.

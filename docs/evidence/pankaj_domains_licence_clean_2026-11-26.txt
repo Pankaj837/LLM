@@ -48,3 +48,13 @@ UPDATE 27 Nov 2026 (final builds, both after Raju Sir's "physics+AI and multi-st
    text from common-pile/arxiv_papers_filtered); train 701,313,016 / val 4,394,735 tokens (sha256 train
    801e56b3e299a5e9639a6c72b45b8373ee730f00e84ce386afb565061048b440, val 0f25aef3f2e161f5d40b77037fe432a3ae49f9ff2b553190ae1d787338b60494);
    new part 0 leaked. 79,257 papers qualify in arXiv metadata; only 33,740 are in Common Pile (rest newer) -> more needs arXiv LaTeX source.
+
+UPDATE 29 Nov 2026 - physai v4 (Raju Sir 28 Nov: create synthetic for Physics+AI and maximise unique tokens):
+ - v3 (701,313,016) + 207,372 peS2o physics papers (CC BY/CC0/PD, 1,356,939,709 train tokens; deduplicated by title against eng_reasoning,
+   physai, Avinash exp_val/gen_eng/numsim, Gokul bio/earth/scidisc) + 318,326 clean_synthetic worked problems (103,464,774; generator
+   scripts/synth_physai.py, seed 20261128, every answer checked against an independent numerical solution).
+ - physai.train.bin 2,161,717,499 tokens (sha256 3c6ec7c0f1dbb67d58f9778cd0e41bab22daa25a3db417a999ba0e15282e47d7), val 12,060,801
+   (f58675eabcb4b2f812500583e6e4844b09e3c160fc0f977c1dd053d24758b9dd); check_bins PASS; new parts 0 eval leaks; reserve of ~146,600 more
+   unique CC BY physics papers (~0.9B tokens) not used.
+ - Ravi 28-29 Nov: cad_step 448,648,613 (sha 858cdfb5..., real Zero-To-CAD) and code 1,949,384,485 (sha 0a1b01d1..., CC BY-SA dropped,
+   NASA-1.3 set aside) verified on the Drive (hashes and token counts match).

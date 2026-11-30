@@ -58,3 +58,12 @@ UPDATE 29 Nov 2026 - physai v4 (Raju Sir 28 Nov: create synthetic for Physics+AI
    unique CC BY physics papers (~0.9B tokens) not used.
  - Ravi 28-29 Nov: cad_step 448,648,613 (sha 858cdfb5..., real Zero-To-CAD) and code 1,949,384,485 (sha 0a1b01d1..., CC BY-SA dropped,
    NASA-1.3 set aside) verified on the Drive (hashes and token counts match).
+
+UPDATE 30 Nov 2026 - eng_reasoning v2 (Raju Sir 29 Nov: remove the Gokul overlap from ER, "give priority to quality"):
+ - removed 59,915 v1 papers also in Gokul bio/earth/scidisc (423,320,758 tokens); refilled with 63,265 new peS2o Engineering papers
+   (CC BY/CC0/PD, not in any other domain). train 1,121,724,977 (sha256 bad918849b98c8f1221130354e0d536280e7faef16e5eec333d49b99414b6bc3),
+   val 5,703,886 (78f28c1071c5d75cfca67079182854218e95be16f557b7e0c8c556c30e11f14b); check_bins PASS; 0 eval leaks.
+ - Gokul provenance (1,577 units, 811,324 rows): physics train CC BY/CC0 1,428.4M + 36.5M not allowlisted; astro 852.7M + 21.1M;
+   math 1,406.0M all OpenWebMath (not allowlisted). 4,468 arXiv papers overlap physai (physics 3,230 / astro 1,238).
+ - Avinash cleaned files (29 Nov): licence column = dataset licence "ODC-By-1.0" on every row of numsim/gen_eng/exp_val/tech_comm;
+   proof-pile-2 952M + OpenWebMath 385M still in numsim; finance 1.5B incl. 658M "Proprietary" and 265M CC BY-SA; ER overlap removed (0).

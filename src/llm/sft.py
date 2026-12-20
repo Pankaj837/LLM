@@ -283,7 +283,7 @@ def load_base_model(path: str, device: torch.device, expected_vocab_sha256: Opti
     model.load_state_dict(state, strict=True)
     model.to(device)
     info = {"config": cfg.to_dict(), "step": meta.get("step"), "weights_dtype": dtypes, "vocab_sha256": stored,
-            "had_optimizer": "optimizer" in raw}
+            "had_optimizer": "optimizer" in raw, "fine_tuned": bool((meta.get("extra") or {}).get("sft"))}
     return model, info
 
 

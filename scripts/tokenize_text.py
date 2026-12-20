@@ -20,8 +20,10 @@ deterministic hash-based share of DOCUMENTS), merges them into ``train.bin`` / `
 and writes ``manifest.json`` (tokenizer sha256, per-domain counts, inputs). EOS is appended after every document.
 ``--count-only`` counts documents with the same delimiter flags as a real run (``--blank-domains`` / ``--marker-domains``);
 without them every line is a document. A finished input is skipped on re-run, but only if the vocabulary, settings and input file are unchanged (a fingerprint
-is stored with it). ``--dedup`` drops exact duplicates across all inputs of this run (about 80 bytes of memory per
-kept document: 5M documents ~ 400 MB); ``--count-only`` reads and counts characters without tokenizing.
+is stored with it). ``--dedup`` drops exact duplicates across all inputs of this run (about 90 bytes of memory per
+kept document: 5M documents ~ 450 MB). What an input keeps then depends on the inputs before it, so its finished result is reused only
+if those are unchanged too, and its document hashes are stored next to it (``<name>.hashes.npy``, 8 bytes per document) for the inputs
+that follow; ``--count-only`` reads and counts characters without tokenizing.
 """
 from __future__ import annotations
 
@@ -33,6 +35,7 @@ import json
 import os
 import sys
 import time
+from array import array
 from collections import deque
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -187,7 +190,8 @@ def _encode_batch(docs: list):
     return b"".join(train), b"".join(val), nt, nv
 
 
-def _batches(path: str, blank: bool, marker: bool, seen, dedup: bool, min_chars: int, stats: dict, spread: int = 0, slice_bytes: int = 0, eot: bool = False, start: str = ""):
+def _batches(path: str, blank: bool, marker: bool, seen, dedup: bool, min_chars: int, stats: dict, spread: int = 0, slice_bytes: int = 0, eot: bool = False, start: str = "", kept=None):
+    """Batches of documents. With ``dedup`` the hash of every kept document is added to ``seen`` and appended to ``kept``."""
     batch, chars = [], 0
     for doc in iter_docs(path, blank, marker, spread, slice_bytes, eot, start):
         stats["in"] += 1
@@ -200,6 +204,8 @@ def _batches(path: str, blank: bool, marker: bool, seen, dedup: bool, min_chars:
                 stats["dup_dropped"] += 1
                 continue
             seen.add(k)
+            if kept is not None:
+                kept.append(k)
         stats["docs"] += 1
         stats["chars"] += len(doc)
         batch.append(doc)
@@ -211,16 +217,20 @@ def _batches(path: str, blank: bool, marker: bool, seen, dedup: bool, min_chars:
         yield batch
 
 
-def process_input(domain: str, path: str, name: str, a, ex, seen) -> dict:
+def process_input(domain: str, path: str, name: str, a, ex, seen, earlier=()) -> dict:
+    """``earlier``: fingerprints of the inputs before this one (they decide which of its documents are duplicates)."""
     out = Path(a.out)
     stats_p = out / f"{name}.stats.json"
+    hashes_p = out / f"{name}.hashes.npy"
     st_in = os.stat(path)
     fp = tp.fingerprint(rule=tp.RULE_VERSION, vocab=BPETokenizer.file_sha256(a.vocab) if not a.count_only else None,
                         val_frac=a.val_frac, dedup=a.dedup, min_chars=a.min_chars, blank=domain in a.blank_set, marker=domain in a.marker_set, eot=domain in a.eot_set, start=a.start_prefix if domain in a.start_set else "", max_tokens=a.max_tokens, spread=a.spread,
-                        size=st_in.st_size, mtime=int(st_in.st_mtime))
+                        size=st_in.st_size, mtime=int(st_in.st_mtime), **({"earlier": list(earlier)} if a.dedup else {}))
     if not a.count_only and stats_p.exists() and not a.force:
         done = json.loads(stats_p.read_text())
-        if done.get("fingerprint") == fp:
+        if done.get("fingerprint") == fp and (hashes_p.exists() or not a.dedup):
+            if a.dedup:                         # the inputs after this one must still not repeat its documents
+                seen.update(np.load(hashes_p).tolist())
             return done
         print(f"[tokenize] {name}: settings, vocabulary or input changed since the earlier run -> recomputing", flush=True)
     blank = domain in a.blank_set
@@ -230,7 +240,8 @@ def process_input(domain: str, path: str, name: str, a, ex, seen) -> dict:
     st = {"file": os.path.basename(path), "job": name, "fingerprint": fp, "domain": domain, "in": 0, "docs": 0, "dup_dropped": 0,
           "short_dropped": 0, "chars": 0, "train_tokens": 0, "val_tokens": 0}
     slice_bytes = int(a.max_tokens * 4.0 / a.spread) if (a.spread and a.max_tokens) else 0
-    batches = _batches(path, blank, marker, seen, a.dedup, a.min_chars, st, a.spread, slice_bytes, eot, start)
+    kept = array("Q")
+    batches = _batches(path, blank, marker, seen, a.dedup, a.min_chars, st, a.spread, slice_bytes, eot, start, kept)
     if a.count_only:
         for _ in batches:
             pass
@@ -282,6 +293,11 @@ def process_input(domain: str, path: str, name: str, a, ex, seen) -> dict:
                 tmp_v.unlink(missing_ok=True)
         os.replace(tmp_t, out / f"{name}.train.bin")
         os.replace(tmp_v, out / f"{name}.val.bin")
+        if a.dedup:                             # before the stats file, whose presence means "finished"
+            tmp_h = out / f"{name}.hashes.npy.tmp"
+            with open(tmp_h, "wb") as f:
+                np.save(f, np.frombuffer(kept, dtype=np.uint64) if len(kept) else np.empty(0, np.uint64))
+            os.replace(tmp_h, hashes_p)
         tmp = stats_p.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(st))
         os.replace(tmp, stats_p)
@@ -347,7 +363,7 @@ def main(argv=None) -> int:
     try:
         for (domain, path), name in zip(items, names):
             print(f"[{len(results) + 1}/{len(items)}] {path}", flush=True)
-            results.append(process_input(domain, path, name, a, ex, seen))
+            results.append(process_input(domain, path, name, a, ex, seen, [r["fingerprint"] for r in results]))
     finally:
         if ex is not None:
             ex.shutdown()

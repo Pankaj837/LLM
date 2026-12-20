@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <iostream>
 #include <algorithm>
+#include <unordered_set>
 
 namespace tok {
 
@@ -37,7 +38,10 @@ BinaryCompileResult compile_dataset_to_binary(
         std::string cleaned = sanitize_utf8_and_normalize(raw_documents[doc_idx]);
         if (cleaned.empty()) continue;
 
-        auto ids = tokenizer.encode(cleaned);
+        // No special tokens are allowed inside a document: text that merely
+        // looks like one (e.g. a page about "<|endoftext|>") must not become a
+        // control token. Same rule as scripts/tokenize_text.py.
+        auto ids = tokenizer.encode(cleaned, std::unordered_set<std::string>{});
         ids.push_back(eos_id); // Explicitly append EOS after document
 
         bool is_val = (val_ratio > 0.0) && ((doc_idx % static_cast<size_t>(1.0 / val_ratio)) == 0);

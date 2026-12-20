@@ -8,6 +8,13 @@
 ### Added (17 Nov 2026)
 - SFT: `src/llm/sft.py` (chat format with the tokenizer's real `<|system|>/<|user|>/<|assistant|>` markers, response-only loss, full and LoRA training, forgetting check, decoding with repetition controls), `scripts/sft_prepare.py` (checked train/val/test + manifest, decontamination against `evals/`), `scripts/sft_train.py`, `scripts/sft_generate.py` (base vs SFT on identical prompts), `scripts/sft_verify.py`, `scripts/sft_make_verified.py` (examples correct by construction), `scripts/sft_check_run.py` (run gate), role-marker embedding start (measured: markers never occur in pretraining), `tests/test_sft.py` (18 tests), `docs/share/ASSIGNMENT_TRACKER_2026-11-17.xlsx`, `docs/SFT_GUIDE_2026-11-17.md`. Not run on the 1.5B model yet.
 
+### Fixed (20 Dec 2026, SFT scoring and dedup on resume)
+- `scripts/sft_verify.py`: a text answer counted as correct when the word merely occurred ("The metal is not iron, it is gold" passed for "iron", `6x` passed inside `6x^2 + 4x`). It now needs a whole, non-negated occurrence in the answer sentence. Number answers are unchanged. The same check filters training data in `sft_prepare.py`, so a data set prepared earlier with text answers should be prepared again; text pass rates from before and after this change are not comparable.
+- `scripts/sft_generate.py`: the pretraining checkpoint was compared with role markers it had never seen (random embeddings). It now gets the starting embeddings that `sft_train.py` uses; `--markers stored` restores the old behaviour. Base results from before and after are not comparable.
+- `scripts/tokenize_text.py --dedup`: inputs finished before an interruption were forgotten on resume, so their duplicates in later inputs were kept. Finished `--dedup` results from before this change are computed again once; results without `--dedup` are still reused.
+- `native/tokenizer`: `compile_dataset_to_binary` turned special-token text inside a document (e.g. `<|endoftext|>`) into a control token; it is now ordinary text, as in the Python tools.
+- Tests: `tests/test_sft_scoring.py`, `tests/test_dedup_resume.py`, one C++ test, 6 mutants.
+
 ### Added (9 Nov 2026)
 - `scripts/collect_domain10_openalex.py` (Domain 10 top-up from OpenAlex, CC BY / CC0 only, resumable, PDFs not stored), `configs/pilot_1b.json` (20-domain 1B pilot mix), `docs/PILOT_RUN_CHECKLIST_2026-11-09.md` (Gokul's command checklist), `docs/evidence/ravi_sciprog_sha256_2026-11-09.txt`; docs: sciprog verification, Ravi's licence reply checked, ledger owners of Domains 9 and 10.
 

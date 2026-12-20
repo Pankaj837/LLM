@@ -15,6 +15,11 @@ the same decoding settings and the same seed. For each output the script records
   * ``passed``      only when the prompt carries a reference: ``answer`` (final number / text must match) or, with ``--run-code``,
                     ``tests`` (the response's code block must pass them: this EXECUTES model-written code, disposable machine only)
 
+A pretraining checkpoint has never seen the role markers, so their embeddings are noise and it would lose the comparison for that reason
+alone. By default (``--markers auto``) it gets the same starting embeddings that ``sft_train.py`` gives it before the first step
+(``llm.sft.init_marker_embeddings``; in memory only), so the base column means "this model before fine-tuning". A fine-tuned checkpoint
+(written by ``sft_train.py``, also after ``export_weights.py``) keeps the markers it learned. The report says what was done for each.
+
 Results go to ``<out>.json`` (everything) and ``<out>.md`` (comparison table, per-domain pass rates, every prompt with every response).
 Teacher-forced token accuracy is a different measurement and is not reported here.
 """
@@ -34,7 +39,7 @@ import torch
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "src"))
 sys.path.insert(0, HERE)
-from llm.sft import DEFAULT_END, generate_ids, load_base_model, load_jsonl, prompt_ids, special_ids  # noqa: E402
+from llm.sft import DEFAULT_END, generate_ids, init_marker_embeddings, load_base_model, load_jsonl, prompt_ids, special_ids  # noqa: E402
 from llm.tokenizer import BPETokenizer  # noqa: E402
 from llm.train import resolve_device, resolve_dtype  # noqa: E402
 from sample_outputs import repetition_loop  # noqa: E402
@@ -62,6 +67,11 @@ def score(text: str, ex: Dict[str, Any], run_code: bool, timeout: float):
 
 def run_one(name: str, path: str, tok, rows, a, device, amp) -> Dict[str, Any]:
     model, info = load_base_model(path, device, BPETokenizer.file_sha256(a.vocab))
+    init = a.markers == "auto" and not info["fine_tuned"]
+    if init:
+        init_marker_embeddings(model, tok, a.end_token)
+    markers = "started from word embeddings" if init else "as stored"
+    print(f"[{name}] role markers: {markers}", flush=True)
     model.eval()
     eos = special_ids(tok, a.end_token)[a.end_token]
     results = []
@@ -91,7 +101,8 @@ def run_one(name: str, path: str, tok, rows, a, device, amp) -> Dict[str, Any]:
     gc.collect()
     if device.type == "cuda":
         torch.cuda.empty_cache()
-    return {"name": name, "checkpoint": os.path.basename(path), "step": info["step"], "summary": summary, "results": results}
+    return {"name": name, "checkpoint": os.path.basename(path), "step": info["step"], "fine_tuned": info["fine_tuned"],
+            "role_markers": markers, "summary": summary, "results": results}
 
 
 def pct(x) -> str:
@@ -107,6 +118,7 @@ def write_md(path: str, runs: List[Dict[str, Any]], settings: Dict[str, Any]) ->
         ci = f" [{pct(s['pass_ci95'][0])}, {pct(s['pass_ci95'][1])}]" if s["pass_ci95"] else ""
         L.append(f"| {r['name']} ({r['checkpoint']}, step {r['step']}) | {s['examples']} | {pct(s['finished_rate'])} | {pct(s['repetition_rate'])} | "
                  f"{pct(s['empty_rate'])} | {s['scored']} | {s['passed']} | {pct(s['pass_rate'])}{ci} |")
+    L += ["", "Role markers: " + "; ".join(f"{r['name']}: {r['role_markers']}" for r in runs) + "."]
     domains = sorted({d for r in runs for d in r["summary"]["per_domain"]})
     if domains:
         L += ["", "## Pass rate by domain (passed / scored)", "", "| domain | " + " | ".join(r["name"] for r in runs) + " |",
@@ -142,6 +154,8 @@ def main(argv=None) -> int:
     ap.add_argument("--no-repeat-ngram", type=int, default=0)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--end-token", default=DEFAULT_END)
+    ap.add_argument("--markers", default="auto", choices=["auto", "stored"],
+                    help="auto: a checkpoint that was never fine-tuned gets the role-marker embeddings SFT starts from; stored: use every file as it is")
     ap.add_argument("--run-code", action="store_true", help="execute model-written code against the prompt's tests (disposable machine only)")
     ap.add_argument("--code-timeout", type=float, default=10.0)
     ap.add_argument("--device", default="auto")
@@ -161,7 +175,7 @@ def main(argv=None) -> int:
         specs.append((name, path))
     runs = [run_one(n, p, tok, rows, a, device, amp) for n, p in specs]
     settings = {k: getattr(a, k) for k in ("max_new_tokens", "temperature", "top_k", "top_p", "repetition_penalty", "no_repeat_ngram", "seed",
-                                           "end_token", "run_code")}
+                                           "end_token", "markers", "run_code")}
     settings["prompts"] = os.path.basename(a.prompts)
     with open(a.out + ".json", "w", encoding="utf-8") as f:
         json.dump({"settings": settings, "runs": runs}, f, indent=1, ensure_ascii=False)

@@ -251,6 +251,31 @@ void test_binary_dataset_compilation_and_mmap_dataloader(const std::string& tmp_
     check(batch.size() == 5, "MMapDataLoader get_batch retrieves requested sequence batch size");
 }
 
+void test_special_token_text_in_a_document_stays_text(const std::string& tmp_dir) {
+    tok::Tokenizer tokenizer;
+    std::vector<std::string> corpus = {
+        "a plain document",
+        "a document that explains the <|endoftext|> marker",
+    };
+    tokenizer.train(corpus, 280, {"<|endoftext|>"});
+
+    std::string train_path = tmp_dir + "_train.bin";
+    auto res = tok::compile_dataset_to_binary(corpus, tokenizer, train_path, tmp_dir + "_val.bin", 0.0, 1000, "<|endoftext|>");
+
+    tok::MMapDataLoader loader;
+    loader.open(train_path);
+    const int eos = tokenizer.vocabulary().special_id("<|endoftext|>");
+    std::vector<int> ids;
+    int n_eos = 0;
+    for (auto id : loader.get_batch(0, res.train_tokens)) {
+        ids.push_back(static_cast<int>(id));
+        if (static_cast<int>(id) == eos) ++n_eos;
+    }
+    check(n_eos == 2, "only the end of a document is an end token, not text that looks like one");
+    check(tokenizer.decode(ids) == corpus[0] + "<|endoftext|>" + corpus[1] + "<|endoftext|>",
+          "a document containing special-token text is stored unchanged");
+}
+
 } // namespace
 
 int main() {
@@ -270,6 +295,7 @@ int main() {
 
     test_text_cleaning_and_latex_preservation();
     test_binary_dataset_compilation_and_mmap_dataloader("test_dataset");
+    test_special_token_text_in_a_document_stays_text("test_special_text");
 
     std::cout << "\n" << (g_checks - g_failures) << "/" << g_checks << " checks passed.\n";
     if (g_failures > 0) {

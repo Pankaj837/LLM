@@ -3,6 +3,7 @@ import importlib.util
 import math
 import os
 import random
+import sys
 
 import pytest
 
@@ -11,7 +12,7 @@ spec = importlib.util.spec_from_file_location("synth_physai", os.path.join(HERE,
 synth = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(synth)
 
-NEEDS_SCIPY = {"blasius", "stokes"}
+NEEDS_SCIPY = {"blasius", "stokes", "fin", "lumped", "advdiff"}
 
 
 def _docs(fam, n):
@@ -27,6 +28,14 @@ def test_every_family_writes_checked_documents(fam):
     for text, err in kept:
         assert math.isfinite(err) and "Solution." in text
         assert ("Numerical check:" in text) != ("Cross-check:" in text)
+
+
+def test_the_script_stops_without_scipy(monkeypatch, tmp_path, capsys):
+    monkeypatch.setitem(sys.modules, "scipy", None)
+    monkeypatch.setattr(sys, "argv", ["synth_physai.py", "--out", str(tmp_path / "out"), "--docs", "4"])
+    with pytest.raises(SystemExit):
+        synth.main()
+    assert "needs scipy" in capsys.readouterr().err and not (tmp_path / "out").exists()
 
 
 def test_the_header_lists_every_family():

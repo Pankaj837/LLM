@@ -510,6 +510,10 @@ def main():
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--workers", type=int, default=4)
     a = ap.parse_args()
+    try:
+        import scipy  # noqa: F401
+    except ImportError:         # the workers count any exception as a rejected draft, so five families would silently be missing
+        ap.error("this script needs scipy: pip install scipy")
     os.makedirs(a.out, exist_ok=True)
     per = -(-a.docs // a.workers)
     with Pool(a.workers) as p:

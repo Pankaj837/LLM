@@ -13,7 +13,7 @@ Steps, each skipped when its inputs are missing:
   3. benchmark: frozen science benchmark (evals/, checked against its manifest), acc_norm with 95% intervals per domain
   4. per-domain next-token metrics on every *.val.bin in --bins: cross-entropy, perplexity, top-1/top-5, calibration
   5. generation: held-out continuations and probes, greedy and with FIXED sampled decoding (analyze_checkpoint.SAMPLING:
-     temperature 0.8, top-k 50, top-p 0.95, seeds 1/2/3), repetition, option-order consistency; checkpoint integrity
+     temperature 0.8, top-k 50, top-p 0.95, seeds 1/2/3), repetition, effect of the option order; checkpoint integrity
   6. <out>/summary.md: one table per part, plus the exact command and settings
 
 Nothing is random except the seeded sampling, so running it again on the same checkpoint gives the same numbers.
@@ -102,8 +102,13 @@ def summary(out: str, args, bench: dict | None, ana: dict | None, leak: dict | N
         lines += ["", f"Probes: greedy pass {p['greedy_pass']}/{p['probes']}, sampled pass rate {pct(p['sample_pass_rate'])}%, "
                       f"three samples agree on {p['samples_agree']}/{p['probes']}, greedy identical twice "
                       f"{p['greedy_identical_twice']}/{p['probes']}",
-                  f"Option order: same answer after reversing options {pct(oc['same_answer'])}% of {oc['items']} "
-                  f"(accuracy {pct(oc['acc_original'])}% vs {pct(oc['acc_reversed'])}% reversed)"]
+                  "", f"Scorer check (options not shown to the model, so 100% is expected): same answer after reversing options "
+                      f"{pct(oc['same_answer'])}% of {oc['items']}"]
+        oo = g.get("option_order")                # missing in results written before this test existed
+        if oo and oo["items"]:
+            lines += ["", f"Option order (options shown to the model): same option after reversing {pct(oo['same_option'])}% of "
+                          f"{oo['items']}, same letter {pct(oo['same_letter'])}% (guessing: 25% each); accuracy "
+                          f"{pct(oo['acc_original'])}% vs {pct(oo['acc_reversed'])}% reversed"]
     if ana and "integrity" in ana:
         lines += ["", "## Integrity", ""]
         for name, c in ana["integrity"]["checkpoints"].items():

@@ -119,10 +119,22 @@ class TokenDataset:
         y = torch.from_numpy(np.stack(ys)).to(device)
         return x, y
 
+    def n_windows(self) -> int:
+        """Number of non-overlapping windows."""
+        return len(range(0, len(self), self.seq_len))
+
     def sequential_batches(self, batch_size: int, max_batches: Optional[int] = None,
-                           device: Union[str, torch.device] = "cpu") -> Iterator[Tuple[torch.Tensor, torch.Tensor]]:
-        """Non-overlapping windows in order (deterministic; used for validation)."""
+                           device: Union[str, torch.device] = "cpu",
+                           spread: bool = False) -> Iterator[Tuple[torch.Tensor, torch.Tensor]]:
+        """Non-overlapping windows in order (deterministic; used for validation).
+
+        When ``max_batches`` does not cover the file, the default takes the windows at its start. ``spread=True`` takes the
+        same number at even distances over the whole file, which matters for a file that joins several domains.
+        """
         starts = list(range(0, len(self), self.seq_len))
+        if spread and max_batches is not None and batch_size * max_batches < len(starts):
+            k = batch_size * max_batches
+            starts = [starts[(2 * i + 1) * len(starts) // (2 * k)] for i in range(k)]
         n = 0
         for i in range(0, len(starts), batch_size):
             pairs = [self.window(s) for s in starts[i:i + batch_size]]

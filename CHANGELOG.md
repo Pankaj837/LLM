@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+### Fixed (20 Dec 2026)
+- **Validation loss during training covered only the first domains.** `val_mix.bin` joins the domains, and `gpu_session.py` left the trainer at 20 batches from its start: 2 of 17 domains in the 100M A100 run, 2 of 20 in the 1.5B pilot (micro-batch 4). `gpu_session.py` now validates on the whole file; `llm.train --eval-batches` below the file size takes evenly spread windows. `val_mix.bin` is also rebuilt when the domains or `--val-cap` change. New losses are not comparable with the old ones, so a resumed run keeps the old `ckpt_best.pt` under another name and tracks the best afresh. `eval_domains.py` is unchanged.
+- **The option-order check could not fail.** The benchmark's prompt leaves the options out, so reversing them never changes an answer (recorded: 400 of 400). It stays as a check of the scorer, labelled as such. New `option_order` in `analyze_checkpoint.py` lists the options in the prompt, reverses them, and reports how often the model keeps the same option and how often the same letter. Not run on a trained checkpoint yet.
+
 ### Added (17 Nov 2026)
 - SFT: `src/llm/sft.py` (chat format with the tokenizer's real `<|system|>/<|user|>/<|assistant|>` markers, response-only loss, full and LoRA training, forgetting check, decoding with repetition controls), `scripts/sft_prepare.py` (checked train/val/test + manifest, decontamination against `evals/`), `scripts/sft_train.py`, `scripts/sft_generate.py` (base vs SFT on identical prompts), `scripts/sft_verify.py`, `scripts/sft_make_verified.py` (examples correct by construction), `scripts/sft_check_run.py` (run gate), role-marker embedding start (measured: markers never occur in pretraining), `tests/test_sft.py` (18 tests), `docs/share/ASSIGNMENT_TRACKER_2026-11-17.xlsx`, `docs/SFT_GUIDE_2026-11-17.md`. Not run on the 1.5B model yet.
 

@@ -124,3 +124,30 @@ def test_too_few_tokens_rejected(tmp_path):
     data.write_bin(p, [1, 2, 3], vocab_size=10, eos_id=9)
     with pytest.raises(ValueError, match="too few"):
         data.TokenDataset(p, seq_len=8)
+
+
+# ------------------------------------------------------------------ which windows a capped validation reads
+def _joined_domains(tmp_path, n_domains=5, tokens_each=800):
+    """A file that joins several domains; every token says which domain it came from."""
+    ids = np.repeat(np.arange(1, n_domains + 1), tokens_each)
+    p = str(tmp_path / "joined.bin")
+    data.write_bin(p, ids, vocab_size=64, eos_id=63)
+    return data.TokenDataset(p, 16)
+
+
+def test_spread_windows_reach_every_domain_of_a_joined_file(tmp_path):
+    ds = _joined_domains(tmp_path)
+    first = torch.cat([x for x, _ in ds.sequential_batches(2, 5)])
+    spread = torch.cat([x for x, _ in ds.sequential_batches(2, 5, spread=True)])
+    assert set(first.unique().tolist()) == {1}                                   # the start of the file is one domain only
+    assert spread.shape == first.shape and torch.bincount(spread[:, 0]).tolist() == [0, 2, 2, 2, 2, 2]
+    again = torch.cat([x for x, _ in ds.sequential_batches(2, 5, spread=True)])
+    assert torch.equal(spread, again)
+
+
+def test_spread_changes_nothing_when_the_whole_file_is_read(tmp_path):
+    ds = _joined_domains(tmp_path)
+    plain = torch.cat([x for x, _ in ds.sequential_batches(4)])
+    assert len(plain) == ds.n_windows()
+    for max_batches in (None, 10_000):
+        assert torch.equal(plain, torch.cat([x for x, _ in ds.sequential_batches(4, max_batches, spread=True)]))

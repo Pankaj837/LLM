@@ -44,7 +44,7 @@ import check_bins as cb  # noqa: E402
 import eval_domains as ed  # noqa: E402
 import merge_bins as mb  # noqa: E402
 import torch  # noqa: E402
-from llm.data import read_header  # noqa: E402
+from llm.data import TokenDataset, read_header  # noqa: E402
 from llm.tokenizer import BPETokenizer  # noqa: E402
 from llm.train import PRESETS, run_info  # noqa: E402
 
@@ -127,15 +127,34 @@ def val_paths(a, names) -> dict:
 
 
 def ensure_val_mix(a, names) -> str:
-    """One validation file with the same number of tokens from every domain (``--val-bin`` takes a single file)."""
+    """One validation file with the same number of tokens from every domain (``--val-bin`` takes a single file).
+
+    ``val_mix.json`` records what it was built from; another set of domains, cap or file size rebuilds it.
+    """
     out = os.path.join(a.bins, "val_mix.bin")
+    record = os.path.join(a.bins, "val_mix.json")
     vals = list(val_paths(a, names).values())
     if not vals:
         raise SystemExit("no validation files (<domain>.val.bin) in " + a.bins)
-    if not os.path.exists(out) or os.path.getmtime(out) < max(os.path.getmtime(p) for p in vals):
+    want = {"cap": a.val_cap, "sources": [[os.path.basename(p), read_header(p).total_tokens] for p in vals]}
+    have = None
+    if os.path.exists(record):
+        with open(record, encoding="utf-8") as f:
+            have = json.load(f)
+    if have != want or not os.path.exists(out) or os.path.getmtime(out) < max(os.path.getmtime(p) for p in vals):
         taken = mb.capped_mix(vals, out, a.val_cap)
+        with open(record, "w", encoding="utf-8") as f:
+            json.dump(want, f, indent=1)
         print(f"val_mix.bin: {sum(taken.values()):,} tokens from {len(taken)} domains (<= {a.val_cap:,} each)")
     return out
+
+
+def full_val_batches(val_mix: str, seq_len: int, batch_size: int) -> int:
+    """Batches that cover the whole validation file, so the running validation loss covers every domain.
+
+    The trainer's default (20 batches) covered only the first two or so domains at a small micro-batch.
+    """
+    return math.ceil(TokenDataset(val_mix, seq_len).n_windows() / batch_size)
 
 
 def train_args(a, present, val_mix: str) -> list:
@@ -306,14 +325,15 @@ def stage_train(a, st: Session) -> int:
     tokens_per_step = micro * accum * a.gpus * a.seq_len
     out = os.path.join(st.dir, "run")
     base = [*launcher(a), *train_args(a, present, val_mix), "--preset", a.preset, "--batch-size", str(micro), "--grad-accum", str(accum),
-            "--lr", str(a.lr), "--eval-interval", str(a.eval_interval), "--save-interval", str(a.save_interval), "--log-interval", "10"]
+            "--lr", str(a.lr), "--eval-interval", str(a.eval_interval), "--save-interval", str(a.save_interval), "--log-interval", "10",
+            "--eval-batches", str(full_val_batches(val_mix, a.seq_len, micro))]
     plan = st.data.get("train")
     if plan and os.path.exists(os.path.join(out, "ckpt_last.pt")):
         print(f"resuming the interrupted run: {plan['max_steps']} steps planned")
     else:
         shutil.rmtree(os.path.join(st.dir, "calib"), ignore_errors=True)
         rc = run_logged([*base, "--out", os.path.join(st.dir, "calib"), "--max-steps", "30", "--warmup-steps", "5", "--eval-interval", "1000",
-                         "--save-interval", "1000"], os.path.join(st.dir, "calib.log"), 2400)
+                         "--save-interval", "1000", "--eval-batches", "4"], os.path.join(st.dir, "calib.log"), 2400)
         recs = [r for r in read_metrics(os.path.join(st.dir, "calib")) if "tokens_per_s" in r]
         if rc != 0 or not recs:
             print("CALIBRATION FAILED (the real mix does not train): do not start the run")
@@ -457,7 +477,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--lr", type=float, default=6e-4)
     ap.add_argument("--eval-interval", type=int, default=250)
     ap.add_argument("--save-interval", type=int, default=500)
-    ap.add_argument("--eval-batches", type=int, default=50)
+    ap.add_argument("--eval-batches", type=int, default=50,
+                    help="`eval` stage: batches per domain (the validation during training always covers the whole val_mix.bin)")
     ap.add_argument("--eval-batch-size", type=int, default=8)
     ap.add_argument("--val-cap", type=int, default=100000, help="tokens per domain in the balanced validation file")
     ap.add_argument("--bench-batches", nargs="+", type=int, default=[4, 8, 16, 32])

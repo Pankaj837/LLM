@@ -19,7 +19,8 @@ Reliability (what makes a long or pre-emptible run safe):
   * The previous ``ckpt_last.pt`` is kept as ``ckpt_step_<step>.pt`` (rolling backups; ``--keep-backups`` newest kept).
   * ``--resume auto`` continues from the newest checkpoint in ``--out`` that opens cleanly (corrupt or truncated files are
     skipped); with none present it starts fresh. The best validation loss so far is restored, so a resumed run cannot
-    overwrite ``ckpt_best.pt`` with a worse model.
+    overwrite ``ckpt_best.pt`` with a worse model. If validation now uses other windows (another file, batch size or number of
+    batches), the old value is not comparable: the old best file is renamed and the best is tracked afresh.
   * Ctrl-C, SIGTERM (and SIGBREAK on Windows) or a file named ``STOP`` in ``--out`` finish the current step, write
     ``ckpt_last.pt`` and exit; a hard kill loses at most ``--save-interval`` steps.
 
@@ -166,12 +167,17 @@ def loss_fn(model: TransformerModel, x: torch.Tensor, y: torch.Tensor) -> torch.
 
 @torch.no_grad()
 def evaluate(model: TransformerModel, ds: TokenDataset, batch_size: int, max_batches: int,
-             device: torch.device, amp_dtype: Optional[torch.dtype]) -> Dict[str, float]:
-    """Mean next-token cross-entropy over deterministic non-overlapping windows, and perplexity."""
+             device: torch.device, amp_dtype: Optional[torch.dtype], spread: bool = False) -> Dict[str, float]:
+    """Mean next-token cross-entropy over deterministic non-overlapping windows, and perplexity.
+
+    When ``max_batches`` is less than the whole file, the first windows are used, or with ``spread=True`` windows at even
+    distances over the file. Training uses ``spread``: its validation file joins several domains one after another, and the
+    first windows would cover the first domains only.
+    """
     was_training = model.training
     model.eval()
     total, count = 0.0, 0
-    for x, y in ds.sequential_batches(batch_size, max_batches, device):
+    for x, y in ds.sequential_batches(batch_size, max_batches, device, spread=spread):
         with torch.autocast(device.type, dtype=amp_dtype, enabled=amp_dtype is not None):
             total += loss_fn(model, x, y).item() * x.numel()
         count += x.numel()
@@ -221,6 +227,12 @@ def _train(cfg: TrainConfig, device: torch.device, amp_dtype: Optional[torch.dty
     torch.manual_seed(cfg.seed)
     model = TransformerModel(model_cfg).to(device)
     optimizer = build_optimizer(model, cfg)
+    # What the validation loss is measured on. Losses measured on different windows must not be compared.
+    val_eval = None
+    if val_ds is not None:
+        total = val_ds.n_windows()
+        val_eval = {"file_tokens": val_ds.header.total_tokens, "seq_len": cfg.seq_len,
+                    "windows": min(total, cfg.batch_size * cfg.eval_batches), "windows_in_file": total, "spread": True}
     start_step = 0
     best_val = float("inf")
     last_val: Optional[float] = None
@@ -241,6 +253,16 @@ def _train(cfg: TrainConfig, device: torch.device, amp_dtype: Optional[torch.dty
         if extra.get("best_val") is not None:
             best_val = float(extra["best_val"])
         last_val = info.get("val_loss")
+        if val_eval is not None and best_val < float("inf") and extra.get("val_eval") != val_eval:
+            if main_rank:
+                best_path = os.path.join(cfg.out_dir, "ckpt_best.pt")
+                kept = os.path.join(cfg.out_dir, f"ckpt_best_before_step_{start_step:08d}.pt")
+                moved = os.path.exists(best_path)
+                if moved:
+                    os.replace(best_path, kept)
+                print(f"[train] validation is measured on different windows than before: the old best loss {best_val:.4f} is not "
+                      "comparable, so the best checkpoint is tracked afresh" + (f" (old one kept as {kept})" if moved else ""), flush=True)
+            best_val = float("inf")
     model.train()
     # every rank holds the full model; DDP averages gradients (identical start: same seed / same checkpoint)
     fwd_model = torch.nn.parallel.DistributedDataParallel(
@@ -254,6 +276,9 @@ def _train(cfg: TrainConfig, device: torch.device, amp_dtype: Optional[torch.dty
         planned = tokens_per_step * (min(cfg.max_steps, cfg.stop_step or cfg.max_steps) - start_step)
         print(f"[train] {tokens_per_step:,} tokens per optimizer step, {planned:,} tokens planned "
               f"({planned / max(train_ds.header.total_tokens, 1):.2f} passes over the data)", flush=True)
+        if val_eval is not None:
+            print(f"[train] each validation uses {val_eval['windows']:,} of {val_eval['windows_in_file']:,} windows, spread evenly "
+                  "over the file", flush=True)
         if isinstance(train_ds, MixtureDataset):
             for path, ep in zip(train_ds.paths, train_ds.epochs(planned)):
                 print(f"[train]   {os.path.basename(path)}: {ep:.2f} epochs" + ("  <-- repeated more than 4x" if ep > 4 else ""), flush=True)
@@ -276,7 +301,7 @@ def _train(cfg: TrainConfig, device: torch.device, amp_dtype: Optional[torch.dty
         if not main_rank:
             return path
         extra = {"seed": cfg.seed, "preset": cfg.preset, "best_val": None if best_val == float("inf") else best_val,
-                 "val_step": last_val_step}
+                 "val_step": last_val_step, "val_eval": val_eval}
         if name != "ckpt_last.pt":
             save_checkpoint(path, model, model_cfg, step=step, train_loss=last_loss, val_loss=val,
                             vocab_sha256=vocab_sha, optimizer=optimizer, extra=extra)
@@ -348,7 +373,7 @@ def _train(cfg: TrainConfig, device: torch.device, amp_dtype: Optional[torch.dty
                 if device.type == "cuda":
                     record["peak_mem_gb"] = torch.cuda.max_memory_allocated(device) / 1e9
             if main_rank and val_ds is not None and (done % cfg.eval_interval == 0 or done == end_step):
-                record.update({"step": done, **evaluate(model, val_ds, cfg.batch_size, cfg.eval_batches, device, amp_dtype)})
+                record.update({"step": done, **evaluate(model, val_ds, cfg.batch_size, cfg.eval_batches, device, amp_dtype, spread=True)})
                 last_val, last_val_step = record["val_loss"], done
                 if record["val_loss"] < best_val:
                     best_val = record["val_loss"]

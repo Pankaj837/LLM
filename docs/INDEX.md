@@ -24,7 +24,7 @@ from a measured number with the assumption stated. *Not done* = no evidence yet.
 ## 2. Checks and reports (dated, final for their date)
 | Document | What it shows |
 |---|---|
-| `A100_RUN_RESULT_2026-11-01.md` | The 100M run (step 8,250, validation loss 2.166), probes, per-domain loss |
+| `A100_RUN_RESULT_2026-11-01.md` | The 100M run (step 8,250, validation loss 2.166 on maths and code only, see its correction), probes, per-domain loss |
 | `CHECKPOINT_RELIABILITY_2026-11-04.md` | Task 4: what was wrong with checkpoints, the fix, tests, stop-and-resume demonstration |
 | `EVAL_REPRODUCTION_2026-11-04.md` | Task 5: independent CPU re-run of Namit's evaluation, exact match |
 | `DATA_CLEANING_REPORT_2026-11-05.md` | Task 1: inventory of the 20 bins with tokens, hashes, evidence and open defects; effect of Ravi's new bins on the 30B gap (not final) |

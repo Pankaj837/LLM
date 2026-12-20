@@ -40,6 +40,11 @@
 - Package renamed `llm-squad1` to `llm`; "Squad-1" removed from the README, docstrings and test header (the old folder name `LLM_Squad1_Final` was my own naming, not a project name).
 - Added `docs/PILOT_1B_TOKEN_DIVISION_2026-11-05.md` (Raju's request: tokens per domain for the 1B pilot) and `docs/evidence/ravi_dedup_report_2026-11-05.json` (Ravi's report, checked against his bins).
 
+### Fixed (20 Dec 2026, `--resume auto` and unreadable checkpoints)
+- When checkpoints existed but none could be read, even for a moment (drive not ready, out of memory), `--resume auto` started from step 0 and overwrote `ckpt_last.pt`. It now stops with an error that names each file and the reason; running the same command again retries.
+- When only `ckpt_last.pt` could not be read, the run continued from a backup and then overwrote it. The file is now kept as `ckpt_last_unread_<step>.pt`.
+- Tests: `tests/test_resume_unreadable.py` (3), 2 mutants.
+
 ### Added (4 Nov 2026, checkpoint reliability; `docs/CHECKPOINT_RELIABILITY_2026-11-04.md`)
 - `llm.train`: `ckpt_last.pt` is also written after every evaluation and on a graceful stop and always carries the latest validation loss; the replaced file is kept as rolling `ckpt_step_<step>.pt` backups (`--keep-backups`, default 2); `--resume auto` continues from the newest checkpoint that opens cleanly (corrupt files skipped, fresh start if none); Ctrl-C / SIGTERM / SIGBREAK / a `STOP` file in `--out` finish the step, save and exit.
 - `llm.checkpoint`: `verify_checkpoint`, `list_resumable`, `find_latest_checkpoint`, `prune_backups`.

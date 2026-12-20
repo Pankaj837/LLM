@@ -241,7 +241,7 @@ def _train(cfg: TrainConfig, device: torch.device, amp_dtype: Optional[torch.dty
         resume_path = find_latest_checkpoint(cfg.out_dir)
         if main_rank:
             print("[train] --resume auto: " + (f"continuing from {resume_path}" if resume_path
-                                              else "no usable checkpoint in out_dir, starting fresh"), flush=True)
+                                              else "no checkpoint in out_dir, starting fresh"), flush=True)
     if resume_path:
         info = load_checkpoint(resume_path, model, expected_vocab_sha256=vocab_sha)
         _, _, _, raw = read_checkpoint(resume_path)
@@ -293,6 +293,8 @@ def _train(cfg: TrainConfig, device: torch.device, amp_dtype: Optional[torch.dty
 
     saved_last_step: Optional[int] = start_step if resume_path and os.path.basename(resume_path) == "ckpt_last.pt" else None
     last_val_step: Optional[int] = None
+    # auto-resume skipped ckpt_last.pt because it could not be read; it may still be healthy and is newer than what we resumed from
+    skipped_last = cfg.resume == "auto" and resume_path is not None and os.path.basename(resume_path) != "ckpt_last.pt"
 
     def checkpoint(name: str, step: int, val: Optional[float]) -> str:
         """Write ``name`` atomically. For ``ckpt_last.pt`` the file it replaces becomes a rolling ``ckpt_step_<step>.pt`` backup."""
@@ -311,6 +313,10 @@ def _train(cfg: TrainConfig, device: torch.device, amp_dtype: Optional[torch.dty
                         vocab_sha256=vocab_sha, optimizer=optimizer, extra=extra)
         if cfg.keep_backups > 0 and os.path.exists(path) and saved_last_step is not None and saved_last_step != step:
             os.replace(path, os.path.join(cfg.out_dir, f"ckpt_step_{saved_last_step:08d}.pt"))
+        elif skipped_last and saved_last_step is None and os.path.exists(path):
+            unread = os.path.join(cfg.out_dir, f"ckpt_last_unread_{start_step:08d}.pt")
+            os.replace(path, unread)
+            print(f"[train] the ckpt_last.pt that could not be read was kept as {unread}; delete it once it is not needed", flush=True)
         os.replace(staged, path)
         saved_last_step = step
         prune_backups(cfg.out_dir, cfg.keep_backups)
@@ -429,7 +435,8 @@ def main(argv: Optional[List[str]] = None) -> None:
         ap.add_argument("--" + name.replace("_", "-"), type=float, default=getattr(defaults, name))
     ap.add_argument("--device", default="auto")
     ap.add_argument("--dtype", default="auto", choices=["auto", "fp32", "bf16"])
-    ap.add_argument("--resume", help='checkpoint path, or "auto" for the newest valid checkpoint in --out (fresh start if none)')
+    ap.add_argument("--resume", help='checkpoint path, or "auto" for the newest valid checkpoint in --out (fresh start if there is none; an error if '
+                                      'checkpoints exist but none can be read)')
     ap.add_argument("--no-save-on-eval", dest="save_on_eval", action="store_false",
                     help="do not write ckpt_last.pt after each evaluation")
     ap.add_argument("--stop-step", type=int, default=None, help="exit early without changing the LR schedule")

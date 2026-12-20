@@ -4,11 +4,20 @@
     python scripts/synth_physai.py --out runs/synth --docs 100000 --seed 1 --workers 8
 
 Each document is one worked engineering-physics problem: given data (random but physically sensible parameters and real material
-properties), a step-by-step derivation with every intermediate number, and a closing "Numerical check" in which the analytical result
-is compared with an INDEPENDENT numerical solution (finite differences, ODE integration or quadrature) computed in this script. A
-document is written only when the two agree within the family's tolerance, so no unchecked number is ever emitted.
+properties), a step-by-step derivation with every intermediate number, and a closing check of the main result. A document is written
+only when the two agree within the family's tolerance. The check covers the main result, not every number in the text.
 
-Families (12): nondimensional Navier-Stokes / Reynolds regime, plane Poiseuille flow, Hagen-Poiseuille pipe flow, Blasius boundary layer,
+ * "Numerical check" (12 families): an INDEPENDENT numerical solution computed in this script (finite differences, ODE integration,
+   quadrature or the full wave equation instead of its approximation).
+ * "Cross-check" (Dittus-Boelter pipe convection): the result is an empirical correlation, so there is nothing to solve. It is compared
+   with a second correlation (Gnielinski) and dropped when the two differ by more than 30%. That removes most cooled liquids: with
+   n = 0.3 Dittus-Boelter gives a much lower Nu there than Gnielinski without a wall-property correction.
+
+Before 20 Dec 2026 the checks of three kinds of document only evaluated the same formula again (Reynolds number, composite wall,
+Dittus-Boelter), the pipe-flow check did not test the pressure drop, and skin-depth problems could use carbon steel with mu = mu_0,
+which is wrong for a ferromagnetic metal. The same seed therefore gives other documents now.
+
+Families (13): nondimensional Navier-Stokes / Reynolds regime, plane Poiseuille flow, Hagen-Poiseuille pipe flow, Blasius boundary layer,
 Stokes settling, composite plane wall (Fourier's law), straight fin, lumped capacitance (Biot number), 1D transient conduction (Fourier
 series, Fourier number), forced convection correlations (Nu, Pr, Pe), steady advection-diffusion (Peclet number), electromagnetic skin
 depth (Maxwell), Terzaghi/Biot 1D consolidation.
@@ -69,6 +78,46 @@ def opener(r, topic):
                     f"Engineering physics exercise: {topic}.", f"Exercise on {topic}."])
 
 
+# ------------------------------------------------------------------------------------------------------------------ checks
+# Each check starts from the governing equation (or a second correlation), not from the formula used in the solution text.
+def check_reynolds(rho, U, L, mu):
+    """Re as the measured ratio of the inertial to the viscous term of the x-momentum equation for the flow u = U sin(x / L), with
+    derivatives by finite differences in metres. In scaled form that ratio is Re cos(x / L)."""
+    x, h = 1.0 * L, 1e-4 * L
+
+    def u(s):
+        return U * math.sin(s / L)
+    inertia = rho * u(x) * (u(x + h) - u(x - h)) / (2 * h)
+    viscous = mu * (u(x + h) - 2 * u(x) + u(x - h)) / h ** 2
+    return abs(inertia / viscous) / math.cos(x / L)
+
+
+def check_pipe(dP, Lp, R, mu, n=200):
+    """Flow rate driven by the pressure drop dP: finite-volume solution of (1/r) d/dr(r mu du/dr) = -dP/Lp with u(R) = 0."""
+    dr = R / n; rc = (np.arange(n) + 0.5) * dr; face = np.arange(1, n) * dr       # no flux through the axis
+    lower = mu * face / dr; wall = mu * R / (dr / 2)
+    A = np.diag(lower, 1) + np.diag(lower, -1) - np.diag(np.append(lower, wall) + np.insert(lower, 0, 0.0))
+    u = np.linalg.solve(A, -dP / Lp * rc * dr)
+    return float(np.sum(2 * math.pi * rc * u * dr))
+
+
+def check_wall(ks, Ls, area, T1, T2, nper=40):
+    """Heat rate and interface temperatures from a finite-volume solution of d/dx(k dT/dx) = 0 for the temperatures of nper cells per layer."""
+    dx = np.repeat(np.array(Ls) / nper, nper); k = np.repeat(np.array(ks, float), nper); n = len(dx)
+    g = 1 / (dx[:-1] / (2 * k[:-1]) + dx[1:] / (2 * k[1:])); g1 = 2 * k[0] / dx[0]; g2 = 2 * k[-1] / dx[-1]
+    A = np.diag(g, 1) + np.diag(g, -1) - np.diag(np.append(g, g2) + np.insert(g, 0, g1))
+    b = np.zeros(n); b[0] = -g1 * T1; b[-1] = -g2 * T2
+    T = np.linalg.solve(A, b)
+    inner = [float(T[i - 1] - g[i - 1] * (T[i - 1] - T[i]) * dx[i - 1] / (2 * k[i - 1])) for i in range(nper, n, nper)]
+    return float(g1 * (T1 - T[0]) * area), inner
+
+
+def gnielinski(Re, Pr):
+    """Nusselt number of turbulent pipe flow (Gnielinski with the Petukhov friction factor; 3e3 < Re < 5e6, 0.5 < Pr < 2000)."""
+    c = (0.79 * math.log(Re) - 1.64) ** -2 / 8
+    return c * (Re - 1000) * Pr / (1 + 12.7 * math.sqrt(c) * (Pr ** (2 / 3) - 1))
+
+
 # ---------------------------------------------------------------------------------------------------------------- families
 def fam_reynolds(r):
     name, rho, mu, _, _ = pick(r, FLUIDS)
@@ -76,8 +125,7 @@ def fam_reynolds(r):
     Re = rho * U * L / mu
     regime = "creeping (Stokes) flow, viscous forces dominate" if Re < 1 else ("laminar" if Re < 2300 else (
         "transitional" if Re < 4000 else "turbulent"))
-    # independent check: Re from kinematic viscosity
-    nu = mu / rho; Re2 = U * L / nu
+    Re2 = check_reynolds(rho, U, L, mu)
     t = [opener(r, "nondimensionalising the Navier-Stokes equations"),
          f"{name.capitalize()} (density {f(rho)} kg/m^3, dynamic viscosity {f(mu)} Pa s) flows with characteristic speed U = {f(U)} m/s "
          f"past a body of characteristic length L = {f(L)} m. Write the momentum equation in dimensionless form, find the Reynolds "
@@ -90,9 +138,9 @@ def fam_reynolds(r):
          f"4. Regime: {regime}." + (" The viscous term (1/Re) laplacian(u) is large; inertia can be neglected (Stokes equations)."
                                      if Re < 1 else " Inertial terms dominate away from walls; viscous effects are confined to thin "
                                      "boundary layers." if Re > 1000 else " Inertial and viscous terms are both important."),
-         f"Numerical check: with kinematic viscosity nu = mu/rho = {f(nu)} m^2/s, Re = U L / nu = {f(Re2)} (relative difference "
-         f"{rel(Re, Re2):.1e})."]
-    return "\n".join(t), rel(Re, Re2), 1e-9
+         f"Numerical check: for the test flow u = U sin(x/L), finite differences give rho u du/dx divided by mu d^2u/dx^2 at x = L; "
+         f"without its shape factor cos(1) this ratio is {f(Re2)} = Re (relative difference {rel(Re2, Re):.1e})."]
+    return "\n".join(t), rel(Re2, Re), 1e-5
 
 
 def fam_poiseuille(r):
@@ -129,8 +177,7 @@ def fam_pipe(r):
         V = V * 1500 / Re; Re = rho * V * D / mu
     R = D / 2; Q = V * math.pi * R * R; dP = 8 * mu * Lp * Q / (math.pi * R ** 4); fD = 64 / Re; dP2 = fD * Lp / D * rho * V * V / 2
     tau = dP * R / (2 * Lp)
-    rr = np.linspace(0, R, 2001); uu = 2 * V * (1 - (rr / R) ** 2)
-    Qn = float(np.trapezoid(2 * np.pi * rr * uu, rr)) if hasattr(np, "trapezoid") else float(np.trapz(2 * np.pi * rr * uu, rr))
+    Qn = check_pipe(dP, Lp, R, mu)
     t = [opener(r, "Hagen-Poiseuille pipe flow"),
          f"{name.capitalize()} (rho = {f(rho)} kg/m^3, mu = {f(mu)} Pa s) flows at mean velocity {f(V)} m/s through a horizontal pipe of "
          f"diameter {f(D)} m and length {f(Lp)} m. Check that the flow is laminar and find the pressure drop, the Darcy friction factor "
@@ -141,7 +188,7 @@ def fam_pipe(r):
          f"3. Hagen-Poiseuille: dP = 8 mu L Q / (pi R^4) = {f(dP)} Pa.",
          f"4. Darcy friction factor f = 64/Re = {f(fD)}; Darcy-Weisbach dP = f (L/D) rho V^2/2 = {f(dP2)} Pa (same result).",
          f"5. Wall shear stress tau_w = dP R / (2L) = {f(tau)} Pa.",
-         f"Numerical check: integrating the parabolic profile u(r) = 2V(1 - r^2/R^2) over the cross-section numerically gives "
+         f"Numerical check: solving (1/r) d/dr(r mu du/dr) = -dP/L with this pressure drop by finite volumes (200 cells) gives "
          f"Q = {f(Qn)} m^3/s (relative difference {rel(Qn, Q):.1e})."]
     return "\n".join(t), max(rel(Qn, Q), rel(dP2, dP)), 1e-4
 
@@ -216,11 +263,8 @@ def fam_wall(r):
     Ts = [T1]
     for R_ in Rs:
         Ts.append(Ts[-1] - Q * R_)
-    # FD check: piecewise conductivity
-    nper = 200; xs = []; ks = []
-    for L, m in zip(Ls, layers):
-        xs += [L / nper] * nper; ks += [m[1]] * nper
-    Rn = sum(dx / (kk * A) for dx, kk in zip(xs, ks)); Qn = (T1 - T2) / Rn
+    nper = 40; Qn, Tn = check_wall([m[1] for m in layers], Ls, A, T1, T2, nper)
+    err = max([rel(Qn, Q)] + [abs(a - b) / (T1 - T2) for a, b in zip(Tn, Ts[1:-1])])
     t = [opener(r, "steady conduction through a composite wall (Fourier's law)"),
          f"A plane wall of area {f(A)} m^2 consists of {k} layers: " + "; ".join(
              f"{m[0]} ({f(L)} m thick, k = {f(m[1])} W/mK)" for m, L in zip(layers, Ls))
@@ -232,9 +276,9 @@ def fam_wall(r):
          f"2. R_total = {f(Rt)} K/W; Q = (T1 - T2) / R_total = {f(T1 - T2)} / {f(Rt)} = {f(Q)} W.",
          "3. Interface temperatures T_(i+1) = T_i - Q R_i: " + ", ".join(f"{f(x)} C" for x in Ts[1:-1]) + ".",
          f"4. The largest temperature drop occurs across the layer with the largest resistance ({layers[int(np.argmax(Rs))][0]}).",
-         f"Numerical check: summing the resistances of {nper * k} finite-volume cells gives Q = {f(Qn)} W (relative difference "
-         f"{rel(Qn, Q):.1e})."]
-    return "\n".join(t), rel(Qn, Q), 1e-9
+         f"Numerical check: solving d/dx(k dT/dx) = 0 for the temperatures of {nper * k} finite-volume cells gives Q = {f(Qn)} W and "
+         f"interface temperatures " + ", ".join(f"{f(x)} C" for x in Tn) + f" (largest relative difference {err:.1e})."]
+    return "\n".join(t), err, 1e-6
 
 
 def fam_fin(r):
@@ -326,7 +370,7 @@ def fam_convection(r):
         nexp = 0.4 if heating else 0.3
         if not (0.6 <= Pr <= 160):
             return fam_convection(r)
-        Nu = 0.023 * Re ** 0.8 * Pr ** nexp; hh = Nu * k / D; Pe = Re * Pr; Nu2 = math.exp(math.log(0.023) + 0.8 * math.log(Re) + nexp * math.log(Pr))
+        Nu = 0.023 * Re ** 0.8 * Pr ** nexp; hh = Nu * k / D; Pe = Re * Pr; Nu2 = gnielinski(Re, Pr)
         t = [opener(r, "forced convection in a pipe (Dittus-Boelter)"),
              f"{name.capitalize()} (rho = {f(rho)} kg/m^3, mu = {f(mu)} Pa s, k = {f(k)} W/mK, cp = {f(cp)} J/kgK) flows at {f(V)} m/s in a "
              f"pipe of diameter {f(D)} m and is being {'heated' if heating else 'cooled'}. Find Re, Pr, Pe, Nu and h.",
@@ -335,8 +379,9 @@ def fam_convection(r):
              f"3. Peclet number Pe = Re Pr = {f(Pe)}: advection of heat dominates axial conduction.",
              f"4. Dittus-Boelter: Nu = 0.023 Re^0.8 Pr^n with n = {nexp} ({'heating' if heating else 'cooling'}) -> Nu = {f(Nu)}.",
              f"5. h = Nu k / D = {f(hh)} W/m^2K.",
-             f"Numerical check: evaluating the correlation in logarithmic form gives Nu = {f(Nu2)} (relative difference {rel(Nu2, Nu):.1e})."]
-        return "\n".join(t), rel(Nu2, Nu), 1e-9
+             f"Cross-check: the Gnielinski correlation gives Nu = {f(Nu2)}, a difference of {100 * rel(Nu2, Nu):.0f}%. Both are fits to "
+             "experiments, and deviations of up to about 25% are normal."]
+        return "\n".join(t), rel(Nu2, Nu), 0.30
     U = 10 ** r.uniform(-1, 1.2); L = 10 ** r.uniform(-1.5, 0); Re = rho * U * L / mu
     if Re > 5e5 or Re < 1e3:
         L = L * 1e5 / Re; Re = rho * U * L / mu
@@ -383,7 +428,8 @@ def fam_advdiff(r):
 
 
 def fam_skin(r):
-    m_ = pick(r, [s for s in SOLIDS if s[4]]); sigma = m_[4]; fr = 10 ** r.uniform(1.5, 9); w = 2 * math.pi * fr
+    m_ = pick(r, [s for s in SOLIDS if s[4] and s[0] != "carbon steel"])      # ferromagnetic: mu = mu_0 would be wrong
+    sigma = m_[4]; fr = 10 ** r.uniform(1.5, 9); w = 2 * math.pi * fr
     delta = math.sqrt(2 / (w * MU0 * sigma)); eps0 = 8.854e-12
     kc = np.sqrt(-1j * w * MU0 * sigma + w * w * MU0 * eps0 + 0j); dn = 1 / abs(kc.imag)
     Rs = 1 / (sigma * delta)

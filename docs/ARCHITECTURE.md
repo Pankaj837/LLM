@@ -62,6 +62,13 @@ text ─► (other tokenizer allowed) ─► ConditionalRewardModel             
 
 `dynamic_ntk` and `yarn` are mutually exclusive.
 
+**L_orig is the length the model was trained at, not the window it accepts.** The trainer writes its `--seq-len` into
+`yarn_original_max_position` (the longest one if a run is resumed with another length). Plain `rope` does not use the value, so it
+may differ when such a checkpoint is loaded. The `1p5b` and `2b` presets accept 4,096 tokens but the commands in this repository
+train at 2,048, and the trainer recorded 4,096 for them before 20 Dec 2026. To extend the context of such a checkpoint, set
+`yarn_original_max_position=2048` (check the run's `--seq-len` first); otherwise Dynamic NTK changes nothing up to 4,096 tokens and
+YaRN scales from the wrong length.
+
 ## Why RoPE-before-repeat
 
 Rotating K before repeating KV heads and repeating first then rotating are numerically identical (the rotation is

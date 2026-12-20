@@ -66,7 +66,8 @@ PRESETS: Dict[str, Dict[str, Any]] = {
     "300m": dict(hidden_dim=1024, num_query_heads=16, num_kv_heads=4, head_dim=64, intermediate_dim=2816,
                  num_layers=24, max_position_embeddings=2048, yarn_original_max_position=2048),    # 303.4M
     # Scale-up targets (llm update.pdf): 32 layers, d=2048, 16 query / 4 KV heads, 32K vocab, 4K context
-    # (YaRN extends it later). Parameter counts with tied embeddings and vocab 32000:
+    # (YaRN extends it later). 4K is the window the model accepts; the length it is TRAINED at is --seq-len, and the trainer
+    # records that in the checkpoint. Parameter counts with tied embeddings and vocab 32000:
     "1p5b": dict(hidden_dim=2048, num_query_heads=16, num_kv_heads=4, head_dim=128, intermediate_dim=5632,
                  num_layers=32, max_position_embeddings=4096, yarn_original_max_position=4096),   # 1.509B
     "2b": dict(hidden_dim=2048, num_query_heads=16, num_kv_heads=4, head_dim=128, intermediate_dim=8192,
@@ -221,6 +222,9 @@ def _train(cfg: TrainConfig, device: torch.device, amp_dtype: Optional[torch.dty
     model_cfg = ModelConfig(**{**PRESETS[cfg.preset], "vocab_size": train_ds.header.vocab_size, **cfg.model_overrides})
     if cfg.seq_len > model_cfg.max_position_embeddings:
         raise ValueError(f"seq_len {cfg.seq_len} exceeds max_position_embeddings {model_cfg.max_position_embeddings}")
+    record_context = model_cfg.rope_mode == "rope" and "yarn_original_max_position" not in cfg.model_overrides
+    if record_context:          # Dynamic NTK / YaRN later start from the length the model really saw, not from the preset's window
+        model_cfg.yarn_original_max_position = cfg.seq_len
     val_ds = TokenDataset(cfg.val_bin, cfg.seq_len, model_cfg.vocab_size) if cfg.val_bin else None
     vocab_sha = BPETokenizer.file_sha256(cfg.vocab) if cfg.vocab else None
 
@@ -244,6 +248,12 @@ def _train(cfg: TrainConfig, device: torch.device, amp_dtype: Optional[torch.dty
                                               else "no checkpoint in out_dir, starting fresh"), flush=True)
     if resume_path:
         info = load_checkpoint(resume_path, model, expected_vocab_sha256=vocab_sha)
+        stored_context = info.get("trained_context_len")
+        if record_context and stored_context and stored_context > cfg.seq_len:
+            model_cfg.yarn_original_max_position = stored_context       # earlier steps may have used longer sequences
+            if main_rank:
+                print(f"[train] the checkpoint records a trained context of {stored_context} tokens, this run uses {cfg.seq_len}: kept "
+                      f"{stored_context}. Checkpoints written before 20 Dec 2026 recorded the preset's window instead.", flush=True)
         _, _, _, raw = read_checkpoint(resume_path)
         if "optimizer" not in raw:
             raise ValueError("resume checkpoint has no optimizer state")

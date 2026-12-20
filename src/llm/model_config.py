@@ -38,7 +38,7 @@ class ModelConfig:
     # Enabled automatically when yarn_scale_factor > 1.
     use_yarn: bool = False
     yarn_scale_factor: float = 1.0
-    yarn_original_max_position: int = 2048   # context length the model was TRAINED at
+    yarn_original_max_position: int = 2048   # context length the model was TRAINED at (the trainer records its --seq-len here)
     yarn_beta_fast: float = 32.0
     yarn_beta_slow: float = 1.0
     # Dynamic NTK: theta = rope_theta * (L / L_orig) ** (d / (d - 2)) once the planned

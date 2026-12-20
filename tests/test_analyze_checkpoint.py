@@ -1,4 +1,5 @@
 """scripts/analyze_checkpoint.py: loss summary, next-token metrics, repetition measures and the end-to-end run."""
+import argparse
 import json
 import math
 import sys
@@ -12,6 +13,7 @@ import torch.nn.functional as F
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import analyze_checkpoint as ac  # noqa: E402
+import eval_science as es  # noqa: E402
 from llm.checkpoint import save_checkpoint  # noqa: E402
 from llm.data import write_bin  # noqa: E402
 from llm.model import TransformerModel  # noqa: E402
@@ -94,6 +96,8 @@ def test_end_to_end(tmp_path):
     assert res["loss"]["val_best_step"] == 1000 and res["next_token"]["dom"]["tokens"] == 128
     g = res["generation"]
     assert g["probe_summary"]["greedy_identical_twice"] == len(g["probes"]) and g["order_consistency"]["items"] == 4
+    oo = g["option_order"]
+    assert oo["items"] + oo["skipped_too_long"] == 4 and sum(oo["letter_share"].values()) == pytest.approx(1)
     assert {"rep4", "rep4_sampled", "loops", "loops_sampled"} <= set(g["domains"]["dom"])
     i = res["integrity"]
     assert i["checkpoints"]["a.pt"]["all_finite"] and i["checkpoints"]["a.pt"]["vocab_matches"]
@@ -161,3 +165,49 @@ def test_val_overlap_counts_boilerplate(tmp_path):
                      "--windows", "10", "--tags"]) == 0
     r = json.loads(out.read_text())["overlap"]["d"]
     assert r["window_share"] > 0 and r["window_share_common"] == r["window_share"] and r["window_share_rare"] == 0
+
+
+MCQ = [{"question": f"Q{i}?", "choices": ["iron", "gold", "lead", "zinc"], "answer": i % 4, "type": "mcq"} for i in range(8)]
+
+
+def _option_order(monkeypatch, choose):
+    """Run the test with a stand-in model: ``choose(options shown in the prompt)`` returns the position it picks."""
+    def fake(model, tok, context, choices, device, max_len):
+        assert choices == ["A", "B", "C", "D"]
+        shown = [line[3:] for line in context.splitlines() if line[1:3] == ". "]
+        return [0.0 if i == choose(shown) else -1.0 for i in range(4)]
+    monkeypatch.setattr(ac, "choice_logprobs", fake)
+    return ac.option_order(tiny_model()[0], BPETokenizer.from_file(str(VOCAB)), MCQ, "cpu")
+
+
+def test_option_order_separates_reading_the_options_from_a_favourite_letter(monkeypatch):
+    reads = _option_order(monkeypatch, lambda shown: shown.index("gold"))
+    assert reads["same_option"] == 1 and reads["same_letter"] == 0
+    assert reads["acc_original"] == reads["acc_reversed"] == 0.25
+    assert reads["letter_share"] == {"A": 0, "B": 0.5, "C": 0.5, "D": 0}
+    always_a = _option_order(monkeypatch, lambda shown: 0)
+    assert always_a["same_option"] == 0 and always_a["same_letter"] == 1 and always_a["letter_share"]["A"] == 1
+
+
+def test_option_order_really_depends_on_the_order_and_the_old_check_cannot():
+    """On an untrained model the benchmark's scorer never sees the options, the new test does."""
+    model, _ = tiny_model()
+    tok = BPETokenizer.from_file(str(VOCAB))
+    assert all(c not in es.mcq_context(MCQ[0]) for c in MCQ[0]["choices"])
+    assert all(c in ac.lettered_context(MCQ[0]) for c in MCQ[0]["choices"])
+    r = ac.option_order(model, tok, MCQ, "cpu")
+    assert r["items"] == 8 and r["same_option"] < 1
+    long = dict(MCQ[0], question="word " * 600)
+    assert ac.option_order(model, tok, [long], "cpu")["skipped_too_long"] == 1
+
+
+def test_summary_reads_results_from_before_and_after_the_option_order_test(tmp_path):
+    import evaluate as ev
+    g = {"sampling": ac.SAMPLING, "domains": {}, "order_consistency": {"items": 400, "same_answer": 1.0, "acc_original": 0.31, "acc_reversed": 0.31},
+         "probe_summary": {"greedy_pass": 3, "probes": 10, "sample_pass_rate": 0.2, "samples_agree": 9, "greedy_identical_twice": 10}}
+    new = {"items": 400, "same_option": 0.3, "same_letter": 0.6, "acc_original": 0.26, "acc_reversed": 0.25}
+    args = argparse.Namespace(ckpt=str(tmp_path / "c.pt"))
+    Path(args.ckpt).write_bytes(b"x")
+    for extra, expected in (({}, False), ({"option_order": new}, True)):
+        text = ev.summary(str(tmp_path), args, None, {"generation": {**g, **extra}}, None)
+        assert "Scorer check" in text and ("same option after reversing 30" in text) == expected

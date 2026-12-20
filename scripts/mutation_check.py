@@ -137,6 +137,13 @@ MUTANTS = [
      "    finally:\n        for sig, handler in old_handlers.items():",
      "    except ZeroDivisionError:\n        for sig, handler in old_handlers.items():",
      ["tests/test_checkpoint_reliability.py"]),
+    # --- validation coverage and option order (added 20 Dec 2026) ---
+    ("Capped validation reads only the start of the file", "src/llm/train.py",
+     "cfg.eval_batches, device, amp_dtype, spread=True)", "cfg.eval_batches, device, amp_dtype)", ["tests/test_validation_coverage.py"]),
+    ("Resume compares validation losses of different windows", "src/llm/train.py",
+     'extra.get("val_eval") != val_eval', "False", ["tests/test_validation_coverage.py"]),
+    ("Option-order test compares letters, not options", "scripts/analyze_checkpoint.py",
+     "same_option += a == 3 - b", "same_option += a == b", ["tests/test_analyze_checkpoint.py"]),
 ]
 
 # Source changes that do not change behaviour (kept for the record; expected to survive):

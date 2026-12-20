@@ -1,6 +1,7 @@
 """scripts/gpu_session.py: the whole GPU session (preflight, benchmark, smoke test, timed run, evaluation) rehearsed on CPU
 with the real frozen tokenizer, plus the balanced validation file that ``llm.train --val-bin`` needs."""
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -13,7 +14,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import build_dataset as bd  # noqa: E402
 import gpu_session as gs  # noqa: E402
 import merge_bins as mb  # noqa: E402
-from llm.data import read_header, read_tokens, write_bin  # noqa: E402
+from llm.data import TokenDataset, read_header, read_tokens, write_bin  # noqa: E402
 from llm.tokenizer import BPETokenizer  # noqa: E402
 
 VOCAB = ROOT / "tokenizers" / "vocab32k_v2" / "vocab32k.tok"
@@ -91,6 +92,24 @@ def test_preflight_passes_on_good_bins_and_names_the_missing_domain(built, capsy
     assert h.total_tokens > 0 and h.split == 1
 
 
+def test_val_mix_is_rebuilt_when_the_domains_or_the_cap_change(built, tmp_path):
+    import shutil
+    bins = tmp_path / "bins"
+    shutil.copytree(built / "bins", bins)
+    a = gs.build_parser().parse_args(["preflight", "--bins", str(bins), "--val-cap", "1500"])
+
+    def tokens(names):
+        return read_header(gs.ensure_val_mix(a, names)).total_tokens
+
+    two = tokens(["alpha", "beta"])
+    three = tokens(["alpha", "beta", "gamma"])           # gamma's file is older than val_mix.bin, so its date alone says nothing
+    assert three > two
+    stamp = os.path.getmtime(bins / "val_mix.bin")
+    assert tokens(["alpha", "beta", "gamma"]) == three and os.path.getmtime(bins / "val_mix.bin") == stamp    # no needless rebuild
+    a.val_cap = 700
+    assert tokens(["alpha", "beta", "gamma"]) < three
+
+
 def test_preflight_fails_when_a_manifest_carries_another_tokenizer_hash(built, tmp_path, capsys):
     import shutil
     bins = tmp_path / "bins"
@@ -153,6 +172,11 @@ def test_the_whole_session_runs_end_to_end_on_cpu(built, capsys):
     assert t["max_steps"] >= 50 and t["exit_code"] == 0 and t["tokens_per_step"] == 8 * 64
     run = built / "out" / "run"
     assert (run / "ckpt_last.pt").exists() and (run / "ckpt_best.pt").exists()
+    # validation during training reads every window of val_mix.bin, whatever micro-batch the benchmark picked
+    used = json.loads((run / "train_config.json").read_text())["train"]
+    windows = TokenDataset(str(built / "bins" / "val_mix.bin"), 64).n_windows()
+    assert windows <= used["eval_batches"] * used["batch_size"] < windows + used["batch_size"]
+    assert f"each validation uses {windows:,} of {windows:,} windows" in out
     assert set(d["eval"]["ckpt_last"]["domains"]) == {"alpha", "beta", "gamma"} and d["eval"]["ckpt_last"]["ok"]
     report = (built / "out" / "session_report.md").read_text(encoding="utf-8")
     assert "## Benchmark" in report and "## Smoke test" in report and "## Training" in report and "Per-domain validation" in report

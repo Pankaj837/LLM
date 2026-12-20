@@ -17,7 +17,10 @@ seeded sampling in part 3, so a re-run gives the same numbers.
    greedy decoding and for one seeded sample of the same prompt, which shows how much of the looping greedy decoding causes.
    Sampling is fixed (``SAMPLING``: temperature 0.8, top-k 50, top-p 0.95, seeds 1, 2, 3, own CPU random generator).
    Consistency: greedy decoding twice gives identical text; the three seeded samples agree with each other on each probe;
-   a multiple-choice answer survives reversing the order of the options.
+   Multiple choice, in two ways. ``order_consistency`` checks the benchmark's scorer: it never shows the model the options, so
+   reversing them must not change any answer (anything below 100% is a bug, a tie or rounding, and 100% says nothing about the model).
+   ``option_order`` tests the model: the options are listed in the prompt as A to D and it answers with a letter, so the order can
+   matter. It reports how often the same option is chosen after reversing, and how often the same letter is.
 4. ``integrity``: SHA-256 of each file, all weights finite, parameter count, tokenizer hash, the step and validation loss stored in
    the checkpoint against ``metrics.jsonl``, the difference between the two checkpoints, identical logits on a repeated forward
    pass, and CPU against device logits.
@@ -44,7 +47,7 @@ from llm.data import TokenDataset  # noqa: E402
 from llm.model import TransformerModel  # noqa: E402
 from llm.tokenizer import BPETokenizer  # noqa: E402
 from llm.train import resolve_device  # noqa: E402
-from eval_science import load_items, score_mcq  # noqa: E402
+from eval_science import choice_logprobs, load_items, score_mcq  # noqa: E402
 from sample_outputs import PROBES, continue_greedy, flags, held_out_cases, repetition_loop  # noqa: E402
 
 
@@ -156,6 +159,45 @@ def sample(model, prompt_ids, n, eos, device, seed, temperature=SAMPLING["temper
     return out
 
 
+LETTERS = "ABCD"
+
+
+def lettered_context(item: dict) -> str:
+    """The question with its options listed as A, B, C, ... (the benchmark's own prompt leaves the options out)."""
+    options = "\n".join(f"{LETTERS[i]}. {c}" for i, c in enumerate(item["choices"]))
+    return f"Question: {item['question']}\n{options}\nAnswer:"
+
+
+def option_order(model, tok, mcq: list, device) -> dict:
+    """Does the model choose the same option when the options in its prompt are listed in reverse order?
+
+    A model that ignores the content and always answers with one letter scores 0 for ``same_option`` and 1 for ``same_letter``.
+    """
+    ctx_len = model.config.max_position_embeddings
+    same_option = same_letter = acc_fwd = acc_rev = n = 0
+    letters = [0] * 4
+
+    def pick(item) -> int:
+        lps = choice_logprobs(model, tok, lettered_context(item), list(LETTERS[:4]), device, ctx_len)
+        return max(range(4), key=lps.__getitem__)
+
+    for it in mcq:
+        if len(tok.encode(lettered_context(it), allowed_special=set())) >= ctx_len:
+            continue                                          # would be cut: the model would not see every option
+        a, b = pick(it), pick(dict(it, choices=it["choices"][::-1]))
+        n += 1
+        same_option += a == 3 - b                             # position b of the reversed list is option 3 - b
+        same_letter += a == b
+        acc_fwd += a == it["answer"]
+        acc_rev += 3 - b == it["answer"]
+        for k in (a, b):
+            letters[k] += 1
+    d = max(n, 1)
+    return {"items": n, "skipped_too_long": len(mcq) - n, "same_option": same_option / d, "same_letter": same_letter / d,
+            "acc_original": acc_fwd / d, "acc_reversed": acc_rev / d, "random_picker": 0.25,
+            "letter_share": {LETTERS[k]: letters[k] / (2 * d) for k in range(4)}}
+
+
 @torch.no_grad()
 def generation_analysis(model, tok, vals: dict, items: list, device, per_domain: int, prompt_tokens: int, new_tokens: int,
                         probe_tokens: int, seeds=tuple(SAMPLING["seeds"]), mcq_n: int = 400) -> dict:
@@ -210,6 +252,7 @@ def generation_analysis(model, tok, vals: dict, items: list, device, per_domain:
         acc_rev += b["correct_norm"]
     out["order_consistency"] = {"items": len(mcq), "same_answer": keep / len(mcq), "acc_original": acc_fwd / len(mcq),
                                 "acc_reversed": acc_rev / len(mcq), "random_picker": 0.25}
+    out["option_order"] = option_order(model, tok, mcq, device)
     return out
 
 
@@ -281,7 +324,7 @@ def main(argv=None) -> int:
     ap.add_argument("--prompt-tokens", type=int, default=64)
     ap.add_argument("--new-tokens", type=int, default=96)
     ap.add_argument("--probe-tokens", type=int, default=40)
-    ap.add_argument("--mcq", type=int, default=400, help="multiple-choice items for the option-order check")
+    ap.add_argument("--mcq", type=int, default=400, help="multiple-choice items for the two option-order checks")
     ap.add_argument("--device", default="auto")
     ap.add_argument("--parts", default="loss,next_token,generation,integrity")
     a = ap.parse_args(argv)
@@ -322,7 +365,7 @@ def main(argv=None) -> int:
     if "generation" in parts:
         res["generation"] = generation_analysis(model, tok, vals, load_items(a.evals), dev, a.per_domain, a.prompt_tokens,
                                                 a.new_tokens, a.probe_tokens, mcq_n=a.mcq)
-        print("generation:", res["generation"]["probe_summary"], res["generation"]["order_consistency"])
+        print("generation:", res["generation"]["probe_summary"], res["generation"]["option_order"])
     if "integrity" in parts:
         ids = tok.encode("The finite element method divides a structure into small elements. " * 20, allowed_special=set())[:512]
         res["integrity"] = integrity([a.ckpt] + ([a.compare_ckpt] if a.compare_ckpt else []), a.vocab, a.metrics, dev, ids)

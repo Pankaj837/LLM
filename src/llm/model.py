@@ -280,6 +280,12 @@ class TransformerModel(nn.Module):
                 "quality degrades beyond the trained context unless YaRN/NTK scaling is configured.",
                 stacklevel=2,
             )
+        elif self.config.rope_mode == "rope" and max_total_len > self.config.trained_context_len:
+            warnings.warn(
+                f"prompt ({prompt_len}) + max_new_tokens ({max_new_tokens}) = {max_total_len} is longer than the "
+                f"{self.config.trained_context_len} tokens the model was trained on; quality may degrade.",
+                stacklevel=2,
+            )
 
         # Helper to sample next token from logits
         def sample_next_token(logits_step: torch.Tensor) -> torch.Tensor:

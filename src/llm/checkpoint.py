@@ -112,7 +112,10 @@ def load_checkpoint(
     model_cfg = getattr(model, "config", None)
     if cfg is not None and model_cfg is not None and cfg != model_cfg:
         diff = {k: (v, getattr(model_cfg, k)) for k, v in cfg.to_dict().items() if getattr(model_cfg, k) != v}
-        raise ValueError(f"checkpoint config differs from model config (checkpoint, model): {diff}")
+        if cfg.rope_mode == model_cfg.rope_mode == "rope":
+            diff.pop("yarn_original_max_position", None)    # only a record of the trained length here: plain RoPE does not use it
+        if diff:
+            raise ValueError(f"checkpoint config differs from model config (checkpoint, model): {diff}")
 
     stored = meta.get("vocab_sha256")
     if expected_vocab_sha256 and stored and stored != expected_vocab_sha256:
@@ -124,7 +127,8 @@ def load_checkpoint(
     if meta.get("untrained") or (cfg is None and looks_untrained(state)):
         warnings.warn("checkpoint holds UNTRAINED (randomly initialised) weights; outputs are meaningless "
                       "until a trained checkpoint is used", stacklevel=2)
-    return {**meta, "missing_keys": list(missing), "unexpected_keys": list(unexpected), "has_config": cfg is not None}
+    return {**meta, "missing_keys": list(missing), "unexpected_keys": list(unexpected), "has_config": cfg is not None,
+            "trained_context_len": cfg.trained_context_len if cfg is not None else None}
 
 
 def verify_checkpoint(path: str, *, need_optimizer: bool = False) -> Dict[str, Any]:

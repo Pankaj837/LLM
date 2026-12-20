@@ -36,6 +36,12 @@
 ### Added (9 Nov 2026, evening)
 - `docs/DOMAIN10_SOURCE_AUDIT_2026-11-09.md` (Raju's source audit), `docs/evidence/physai_sha256_2026-11-09.txt` and `physai_manifest_2026-11-09.jsonl` (Domain 10 `physai` bin: 3,704 CC BY papers, 52,255,166 tokens: 2,199 first-query papers, 575 neighbouring-topic papers, 930 of Swaraj's); collector profile `D10_PROFILE=ext` for neighbouring topics; arXiv downloads are serial with 3 s spacing, text extraction in parallel, lone surrogates removed.
 
+### Fixed (20 Dec 2026, trained context length and synthetic physics)
+- Checkpoints record the sequence length the model was trained on. The `1p5b` / `2b` presets stored their 4,096-token window although every 1.5B command trains at 2,048, so Dynamic NTK and YaRN would have started from the wrong length. Presets, model shape and accepted window are unchanged. Existing checkpoints load and resume as before and keep the value they store (the trainer prints it); how to use them with a longer context: `docs/ARCHITECTURE.md`. Older code refuses to resume a new checkpoint whose recorded length differs from the preset.
+- `generate()` warns when prompt plus new tokens exceed the trained length, also below the accepted window.
+- `scripts/synth_physai.py`: real numerical solutions now check Reynolds number, pipe flow and composite wall; Dittus-Boelter is compared with the Gnielinski correlation and labelled "Cross-check"; carbon steel is no longer used for skin depth. Without scipy the script stops instead of silently leaving out five families (scipy is now in the `dev` extra). The same seed gives other documents than before; the Physics+AI v4 files are unchanged (`docs/evidence/pankaj_domains_licence_clean_2026-11-26.txt`).
+- README status brought up to date. New tests: `tests/test_trained_context.py`, `tests/test_synth_physai.py`.
+
 ### Changed (5 Nov 2026, evening)
 - Package renamed `llm-squad1` to `llm`; "Squad-1" removed from the README, docstrings and test header (the old folder name `LLM_Squad1_Final` was my own naming, not a project name).
 - Added `docs/PILOT_1B_TOKEN_DIVISION_2026-11-05.md` (Raju's request: tokens per domain for the 1B pilot) and `docs/evidence/ravi_dedup_report_2026-11-05.json` (Ravi's report, checked against his bins).

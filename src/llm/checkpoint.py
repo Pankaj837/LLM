@@ -162,7 +162,10 @@ def list_resumable(out_dir: str) -> list:
 
 
 def find_latest_checkpoint(out_dir: str) -> Optional[str]:
-    """The newest valid resumable checkpoint in ``out_dir``, or ``None``.
+    """The newest valid resumable checkpoint in ``out_dir``, or ``None`` when there is no checkpoint at all.
+
+    Raises ``RuntimeError`` when checkpoints exist but none can be used. Returning ``None`` would make the caller start from step 0 in
+    the same folder and overwrite them, although the cause may be temporary (a drive that is not mounted yet, too little memory).
 
     Candidates are tried newest first without opening the older ones once a good one is found: ``ckpt_last.pt`` is always the
     newest by construction (when it is replaced, the old file becomes ``ckpt_step_<its step>.pt``), then the backups by the
@@ -176,6 +179,7 @@ def find_latest_checkpoint(out_dir: str) -> Optional[str]:
         if m:
             backups.append((int(m.group(1)), path))
     candidates = [os.path.join(out_dir, "ckpt_last.pt")] + [p for _, p in sorted(backups, reverse=True)]
+    failed = []
     for path in candidates:
         if not os.path.isfile(path):
             continue
@@ -183,8 +187,13 @@ def find_latest_checkpoint(out_dir: str) -> Optional[str]:
             verify_checkpoint(path, need_optimizer=True)
         except Exception as exc:
             warnings.warn(f"skipping unusable checkpoint {path}: {exc}", stacklevel=2)
+            failed.append(f"  {path}: {type(exc).__name__}: {str(exc)[:200]}")
             continue
         return path
+    if failed:
+        raise RuntimeError("checkpoints exist but none can be used, so training was not started (a fresh start here would overwrite them):\n"
+                           + "\n".join(failed) + "\nIf the cause is temporary (drive, memory), run the same command again. "
+                           "To start over on purpose, use another --out folder.")
     return None
 
 

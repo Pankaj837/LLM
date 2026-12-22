@@ -4,8 +4,8 @@ A from-scratch decoder-only language-model stack: **grouped-query attention** wi
 context extension, a byte-level **BPE tokenizer** (compatible with the C++ `.tok` format), a text **pipeline**, a reference
 **trainer** on the tokenizer team's `.bin` files, and a **conditional reward model**.
 
-Organised by component, verified component by component. **Where things stand and what is open: `docs/PROGRESS_REPORT.md`
-(top section) and `docs/INDEX.md` (which document is current and which is history).** The design notes are
+Organised by component, verified component by component. **Which document to read: `docs/INDEX.md`.** The team's internal notes (status, assignments, budgets, plans) are kept
+out of the public repository in `docs/team/`. The design notes are
 `docs/TEAM_INSIGHTS.md` (what was kept, what changed) and `docs/HANDOFF_GPU.md` (what to run on a GPU).
 
 ## Status (20 Dec 2026, from the documents in this repository)
@@ -17,13 +17,13 @@ Organised by component, verified component by component. **Where things stand an
 | Tokenizer | Python port verified; **C++ parity verified** — see `docs/CPP_TOKENIZER_PARITY.md`. The 32K vocabulary `vocab32k_v2` is **frozen** (25 Oct; sha256 `10b3c5ae…b51cdc`, `tokenizers/FROZEN.md`, guarded by a test) |
 | Checkpoint / pipeline | self-describing, fails loudly. Since 4 Nov: `ckpt_last.pt` always carries the latest validation loss, rolling backups, `--resume auto`, graceful stop (Ctrl-C / SIGTERM / `STOP` file) — `docs/CHECKPOINT_RELIABILITY_2026-11-04.md`. The only real trained checkpoint of the current line is the **100M run** (step 8,250, validation loss 2.166, 1.2 GB, **not in this repository**; hashes in `docs/A100_RUN_RESULT_2026-11-01.md`). The two 6.3M files in `checkpoints/` are toys |
 | Trainer + `.bin` data | proven on 2 real datasets (biology, Earth & Environment), bit-exact resume (also demonstrated after a hard kill: `scripts/resume_demo.py`) |
-| Scale-up presets `100m` / `300m` / `1p5b` / `2b`, multi-GPU DDP, weighted domain mix, atomic checkpoints | **GPU-tested on one GPU**: 100M run on an H100 (27 Oct, 63 min, owner-reported) and on an A100 20 GB slice (31 Oct to 1 Nov, 2.2B tokens); 1.5B smoke test on one H100 (25.4k tokens/s, 60.8 GB, owner-reported). The 1B-token pilot of the 1.5B model ran on one H100 from 14 Nov: validation loss 3.718 at step 477 of 1,907 (owner-reported, `docs/PILOT_RUN_CHECKLIST_2026-11-09.md`); its final loss and scores are not recorded here. **Multi-GPU (DDP/NCCL) and the full 30B-token run have not been run** |
+| Scale-up presets `100m` / `300m` / `1p5b` / `2b`, multi-GPU DDP, weighted domain mix, atomic checkpoints | **GPU-tested on one GPU**: 100M run on an H100 (27 Oct, 63 min, owner-reported) and on an A100 20 GB slice (31 Oct to 1 Nov, 2.2B tokens); 1.5B smoke test on one H100 (25.4k tokens/s, 60.8 GB, owner-reported). The 1B-token pilot of the 1.5B model ran on one H100 from 14 Nov: validation loss 3.718 at step 477 of 1,907 (owner-reported, `docs/team/PILOT_RUN_CHECKLIST_2026-11-09.md`); its final loss and scores are not recorded here. **Multi-GPU (DDP/NCCL) and the full 30B-token run have not been run** |
 | Context length | `1p5b` / `2b` accept 4,096 tokens but are trained at 2,048 (`--seq-len`). Checkpoints record the length trained on, which is where Dynamic NTK / YaRN start; 1.5B checkpoints written before 20 Dec 2026 record 4,096 instead (`docs/ARCHITECTURE.md`) |
-| Data pipeline (count → dedup → tokenize → check → evaluate per domain) | tested on synthetic data and on the real bins of the team; state of the 30B data plan: `docs/DATA_PLAN_30B_2026-11-01.md`. All 40 pilot files were verified by checksum (11 and 14 Nov); later licence-clean builds (26 to 30 Nov): `docs/evidence/pankaj_domains_licence_clean_2026-11-26.txt` |
-| Fine-tuning (SFT) | code and tests since 17 Nov, full and LoRA: `docs/SFT_GUIDE_2026-11-17.md`. On the 1.5B model only a smoke test and two LoRA pilots are reported (owner-reported, tracker of 28 Nov in `docs/share/`); **no run on a real dataset yet** |
+| Data pipeline (count → dedup → tokenize → check → evaluate per domain) | tested on synthetic data and on the real bins of the team; state of the 30B data plan: `docs/team/DATA_PLAN_30B_2026-11-01.md`. All 40 pilot files were verified by checksum (11 and 14 Nov); later licence-clean builds (26 to 30 Nov): `docs/evidence/pankaj_domains_licence_clean_2026-11-26.txt` |
+| Fine-tuning (SFT) | code and tests since 17 Nov, full and LoRA: `docs/SFT_GUIDE_2026-11-17.md`. On the 1.5B model only a smoke test and two LoRA pilots are reported (owner-reported, tracker of 28 Nov in `docs/team/share/`); **no run on a real dataset yet** |
 | Evaluation | per-domain validation loss and `sample_outputs.py` here; Namit's multiple-choice set and scorer (`scripts/eval_science.py`, merged 14 Nov; one command: `scripts/evaluate.py`) were reproduced exactly on CPU: `docs/EVAL_REPRODUCTION_2026-11-04.md`; `scripts/compare_eval.py` checks any new run against a reference |
 | Reward model | mechanism verified; **synthetic data, not evidence of quality** |
-| bf16 / torch.compile | bf16 training was used in the H100 run (owner-reported, `docs/FIRST_RUN_ANALYSIS_2026-10-27.md`); no recorded use of `torch.compile`; no numerical comparison against fp32 on a trained model |
+| bf16 / torch.compile | bf16 training was used in the H100 run (owner-reported, `docs/team/FIRST_RUN_ANALYSIS_2026-10-27.md`); no recorded use of `torch.compile`; no numerical comparison against fp32 on a trained model |
 | Structured pruning | not part of this repository |
 
 Test totals and the mutation-check result are in `docs/TESTING.md`.
@@ -102,7 +102,7 @@ One command from raw files to a checked, mixed training set (capped per domain),
 python scripts/build_dataset.py configs/run_100m.example.json      # tokenize + merge per domain + integrity check + prints --train-mix
 python scripts/benchmark.py --presets 100m 300m 1p5b --batch-sizes 1 2 4 8 16 --seq-len 2048 --out bench.json     # tokens/s, memory, rupees per 1B tokens
 ```
-Recipe, budget, mix proposal, the 3-hour GPU session, smoke test and the pre-launch checklist: `docs/TRAINING_PLAN_1p5B.md`;
+Recipe, budget, mix proposal, the 3-hour GPU session, smoke test and the pre-launch checklist: `docs/team/TRAINING_PLAN_1p5B.md`;
 the 15 capabilities and what data exists for each: `docs/CAPABILITIES.md`.
 
 ### C++ tokenizer parity (verified)
@@ -133,7 +133,7 @@ scripts/   data:   tokenize_parquet  tokenize_text  dedup_parquet  dedup_text  m
            run:    gpu_session  benchmark  resume_demo
            eval:   eval_domains  sample_outputs  compare_eval  eval_bio  eval_earth
            checks: smoke_test  mutation_check  lint  make_scaffold_checkpoint
-docs/      start with INDEX.md (current documents versus history); status: PROGRESS_REPORT, PREPILOT_TASKS_STATUS
+docs/      start with INDEX.md; docs/team/ holds the team's internal notes and is not in the public repository
 archive/   deprecated/uncertain files land here if any are found later — see archive/README.md for what
            was considered and why nothing is in it yet
 ```

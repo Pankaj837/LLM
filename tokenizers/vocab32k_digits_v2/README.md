@@ -34,7 +34,7 @@ choice made by LLaMA, PaLM and Qwen-style models. Here, ` 134945` is ` 1`,`3`,`4
 | Multi-step (synthetic arithmetic) | 2.86 | 2.22 | −22% | 2.55 |
 | Finance (numbers only) | 2.58 | 1.90 | −26% | 2.65 |
 
-Weighted over the proposed mix (`docs/TRAINING_PLAN_1p5B.md` §3) it is about 5–6% more tokens for the same text, i.e.
+Weighted over the proposed mix (`docs/team/TRAINING_PLAN_1p5B.md` §3) it is about 5–6% more tokens for the same text, i.e.
 about 5–6% less text per GPU-hour; numbers-only data (finance, generated arithmetic) and Biology (identifiers) cost
 the most. That is the price of regular numbers.
 

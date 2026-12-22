@@ -22,3 +22,6 @@ build/
 # evaluation report sources and generated tables (only reports/report.pdf is kept)
 reports/*
 !reports/report.pdf
+
+# the team's internal notes (status, assignments, budgets, Drive folders); kept out of the public repository
+docs/team/

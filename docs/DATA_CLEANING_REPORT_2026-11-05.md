@@ -48,12 +48,12 @@
 The hashes of the 17 bins used in the 100M run are in each owner's `SHA256SUMS.txt` and in the run's preflight log; I do not hold those files (see `docs/A100_RUN_RESULT_2026-11-01.md`). The six new Ravi bins (about 17 GB) have been downloaded only as three validation files; their training-file hashes are not mine to give.
 
 ## 4. Statistics (computed)
-- Verified unique train tokens before Ravi's new bins: **7.07B** (`DATA_PLAN_30B_2026-11-01.md`). If Ravi's six new bins are accepted as built: **16.85B** (7,068M minus his old 1,582M plus his new 11,366M).
+- Verified unique train tokens before Ravi's new bins: **7.07B** (`team/DATA_PLAN_30B_2026-11-01.md`). If Ravi's six new bins are accepted as built: **16.85B** (7,068M minus his old 1,582M plus his new 11,366M).
 - Passes over the data at the 30B allocation, new bins included: 7 of 20 domains above 4 passes (biology 26.7, earth 12.3, multistep 23.9, astronomy 45.0, finance 35.3, domain 9 52.5, domain 10 161.5), down from 12. Tokens trainable at no more than 4 passes: **21.3B of 30B**. New unique tokens needed to bring the seven domains to 4 passes: about **2.2B** (biology 0.26, earth 0.15, multistep 0.44, astronomy 0.21, finance 0.13, domain 9 0.49, domain 10 0.51).
 - These figures hold only if the three unseen bins exist as reported and the four defects above are repaired without losing much volume (removing sciqa labels and filtering sciprog to scientific code will shrink those two bins; by how much is not known).
 
 ## 5. What is needed to make this final
-1. Ravi: upload chem, cad and engineering bins (Raju's folder from Avinash does not exist yet, `docs/AVINASH_DRIVE_CHECK_2026-11-05.md`); remove sciqa source labels; filter sciprog; near-duplicate check and `build_manifest.json` for chem (`dedup_report.json` received 5 Nov evening, verified against the bins: `RAVI_1P5B_BINS_CHECK_2026-11-04.md`); remove validation documents that also occur in training (Namit's overlap: sciprog 25%, code 38%, chem 23% of validation passages).
+1. Ravi: upload chem, cad and engineering bins (Raju's folder from Avinash does not exist yet, `docs/team/AVINASH_DRIVE_CHECK_2026-11-05.md`); remove sciqa source labels; filter sciprog; near-duplicate check and `build_manifest.json` for chem (`dedup_report.json` received 5 Nov evening, verified against the bins: `team/RAVI_1P5B_BINS_CHECK_2026-11-04.md`); remove validation documents that also occur in training (Namit's overlap: sciprog 25%, code 38%, chem 23% of validation passages).
 2. Prabanjan or Pankaj: the engineering reasoning bin location.
-3. Domain 9 / 10 owner: volume (`SWARAJ_COLLECTOR_REVIEW_2026-11-05.md`); rebuild both with `--val-frac 0.02` (tested for domain 10).
+3. Domain 9 / 10 owner: volume (`team/SWARAJ_COLLECTOR_REVIEW_2026-11-05.md`); rebuild both with `--val-frac 0.02` (tested for domain 10).
 4. Then Pankaj re-runs `check_bins` on every file, recounts, hashes and issues the final report.

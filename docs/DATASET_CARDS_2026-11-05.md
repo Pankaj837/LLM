@@ -7,7 +7,7 @@
 |---|---|
 | Content | Full-text scientific papers on computational fluid dynamics, finite elements, finite volumes and differences, Galerkin methods, Navier-Stokes, PDE solvers, fluid-structure interaction, spectral elements, meshless methods |
 | Source (read) | `common-pile/peS2o_filtered` (3,673 documents, revision `297747513bfb0ff1fbf61ddad3b03319d0f04597`) and `common-pile/arxiv_papers_filtered` (695, revision `033cf7f53f9b348deec868c1a5a48484f3ee9e52`) |
-| Method (read, `SWARAJ_COLLECTOR_REVIEW_2026-11-05.md`) | title + abstract screening, at least 2 distinct canonical concepts, English full text of at least 200 words, exact and normalised de-duplication; the version-7 cleanups (e-mail placeholders, `# ` lines, 35 off-topic documents dropped after a manual review of 149 weak ones) were applied after the script |
+| Method (read, `team/SWARAJ_COLLECTOR_REVIEW_2026-11-05.md`) | title + abstract screening, at least 2 distinct canonical concepts, English full text of at least 200 words, exact and normalised de-duplication; the version-7 cleanups (e-mail placeholders, `# ` lines, 35 off-topic documents dropped after a manual review of 149 weak ones) were applied after the script |
 | Licence (run) | CC BY 4,362 documents, CC0 6; CC BY-SA (88) and public domain (44) are held back for Raju's decision |
 | Size (run) | 4,368 documents, 162.4 MB, 27.3M words, **39,897,904 tokens** with `vocab32k_v2` (train 39,803,313 in 4,360 documents, validation 94,591 in 8 documents); document length median 4,791 words (p10 1,971, p90 12,512, max 52,962) |
 | Integrity (run) | `text_sha256` recomputed for 4,368 of 4,368 documents; 0 exact duplicates; 0 e-mail strings; 0 lines starting `# `; `check_bins` PASS |

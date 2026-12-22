@@ -6,7 +6,7 @@
 - **The option-order check could not fail.** The benchmark's prompt leaves the options out, so reversing them never changes an answer (recorded: 400 of 400). It stays as a check of the scorer, labelled as such. New `option_order` in `analyze_checkpoint.py` lists the options in the prompt, reverses them, and reports how often the model keeps the same option and how often the same letter. Not run on a trained checkpoint yet.
 
 ### Added (17 Nov 2026)
-- SFT: `src/llm/sft.py` (chat format with the tokenizer's real `<|system|>/<|user|>/<|assistant|>` markers, response-only loss, full and LoRA training, forgetting check, decoding with repetition controls), `scripts/sft_prepare.py` (checked train/val/test + manifest, decontamination against `evals/`), `scripts/sft_train.py`, `scripts/sft_generate.py` (base vs SFT on identical prompts), `scripts/sft_verify.py`, `scripts/sft_make_verified.py` (examples correct by construction), `scripts/sft_check_run.py` (run gate), role-marker embedding start (measured: markers never occur in pretraining), `tests/test_sft.py` (18 tests), `docs/share/ASSIGNMENT_TRACKER_2026-11-17.xlsx`, `docs/SFT_GUIDE_2026-11-17.md`. Not run on the 1.5B model yet.
+- SFT: `src/llm/sft.py` (chat format with the tokenizer's real `<|system|>/<|user|>/<|assistant|>` markers, response-only loss, full and LoRA training, forgetting check, decoding with repetition controls), `scripts/sft_prepare.py` (checked train/val/test + manifest, decontamination against `evals/`), `scripts/sft_train.py`, `scripts/sft_generate.py` (base vs SFT on identical prompts), `scripts/sft_verify.py`, `scripts/sft_make_verified.py` (examples correct by construction), `scripts/sft_check_run.py` (run gate), role-marker embedding start (measured: markers never occur in pretraining), `tests/test_sft.py` (18 tests), `docs/team/share/ASSIGNMENT_TRACKER_2026-11-17.xlsx`, `docs/SFT_GUIDE_2026-11-17.md`. Not run on the 1.5B model yet.
 
 ### Fixed (20 Dec 2026, SFT scoring and dedup on resume)
 - `scripts/sft_verify.py`: a text answer counted as correct when the word merely occurred ("The metal is not iron, it is gold" passed for "iron", `6x` passed inside `6x^2 + 4x`). It now needs a whole, non-negated occurrence in the answer sentence. Number answers are unchanged. The same check filters training data in `sft_prepare.py`, so a data set prepared earlier with text answers should be prepared again; text pass rates from before and after this change are not comparable.
@@ -16,7 +16,7 @@
 - Tests: `tests/test_sft_scoring.py`, `tests/test_dedup_resume.py`, one C++ test, 6 mutants.
 
 ### Added (9 Nov 2026)
-- `scripts/collect_domain10_openalex.py` (Domain 10 top-up from OpenAlex, CC BY / CC0 only, resumable, PDFs not stored), `configs/pilot_1b.json` (20-domain 1B pilot mix), `docs/PILOT_RUN_CHECKLIST_2026-11-09.md` (Gokul's command checklist), `docs/evidence/ravi_sciprog_sha256_2026-11-09.txt`; docs: sciprog verification, Ravi's licence reply checked, ledger owners of Domains 9 and 10.
+- `scripts/collect_domain10_openalex.py` (Domain 10 top-up from OpenAlex, CC BY / CC0 only, resumable, PDFs not stored), `configs/pilot_1b.json` (20-domain 1B pilot mix), `docs/team/PILOT_RUN_CHECKLIST_2026-11-09.md` (Gokul's command checklist), `docs/evidence/ravi_sciprog_sha256_2026-11-09.txt`; docs: sciprog verification, Ravi's licence reply checked, ledger owners of Domains 9 and 10.
 
 ### Added (11 Nov 2026, late night)
 - `docs/evidence/pilot_bins_sha256_2026-11-11.txt` (sha256 of the final 40 pilot files, `sha256sum -c` format) and `pilot_bins_verification_2026-11-11.txt` (whole-file check of every file from the Drive; 15,049,562,800 training tokens). Checklist section C links the two new upload folders.
@@ -25,13 +25,13 @@
 - `eng_reasoning` rebuilt from Prabanjan's original text (805.0M tokens, 259,525 documents, PASS; `docs/evidence/eng_reasoning_sha256_2026-11-11.txt`). `physai` version 2 = papers + permissively licensed GitHub code, 70.1M tokens, PASS (`physai_v2_sha256_2026-11-11.txt`, `physai_v2_code_manifest_2026-11-11.jsonl`). Checklist section C and `pilot_bins_manifest_2026-11-11.csv` updated.
 
 ### Added (11 Nov 2026)
-- `docs/evidence/drive_audit_2026-11-11.txt` (header probe of every file of the shared Drive, whole-file `check_bins` and hashes for numsim / finance / astro / engineering_reasoning, Namit's report, mix statistics). `docs/PILOT_RUN_CHECKLIST_2026-11-09.md` section C rewritten: all 40 files, Drive folders, token counts, rename `engineering_reasoning` to `eng_reasoning`, new finance/astro files, final composition (all 20 domains, 1,000M, nothing renormalised). Progress report row. Findings: Engineering Reasoning bin on the Drive is the wrongly split build (13.5M documents, median 26 tokens); finance is mostly price rows; Ravi's per-source engineering split is proportional; SWE-bench overlap scan of the engineering bin (see evidence).
+- `docs/team/drive_audit_2026-11-11.txt` (header probe of every file of the shared Drive, whole-file `check_bins` and hashes for numsim / finance / astro / engineering_reasoning, Namit's report, mix statistics). `docs/team/PILOT_RUN_CHECKLIST_2026-11-09.md` section C rewritten: all 40 files, Drive folders, token counts, rename `engineering_reasoning` to `eng_reasoning`, new finance/astro files, final composition (all 20 domains, 1,000M, nothing renormalised). Progress report row. Findings: Engineering Reasoning bin on the Drive is the wrongly split build (13.5M documents, median 26 tokens); finance is mostly price rows; Ravi's per-source engineering split is proportional; SWE-bench overlap scan of the engineering bin (see evidence).
 
 ### Added (10 Nov 2026, early)
 - `docs/evidence/numsim_sha256_2026-11-09.txt`: Domain 9 `numsim` bin from Swaraj's 4,368 CC BY / CC0 papers (39,897,904 tokens; train 39,135,773 / val 762,131; `check_bins` PASS). Checklist and progress report: pilot composition now 16 domains = 800M of 1,000M planned tokens.
 
 ### Added (9 Nov 2026, night)
-- `docs/evidence/ravi_check_bins_table_2026-11-09.txt`; pilot final-composition section in `docs/PILOT_RUN_CHECKLIST_2026-11-09.md`; progress report rows.
+- `docs/evidence/ravi_check_bins_table_2026-11-09.txt`; pilot final-composition section in `docs/team/PILOT_RUN_CHECKLIST_2026-11-09.md`; progress report rows.
 
 ### Added (9 Nov 2026, evening)
 - `docs/DOMAIN10_SOURCE_AUDIT_2026-11-09.md` (Raju's source audit), `docs/evidence/physai_sha256_2026-11-09.txt` and `physai_manifest_2026-11-09.jsonl` (Domain 10 `physai` bin: 3,704 CC BY papers, 52,255,166 tokens: 2,199 first-query papers, 575 neighbouring-topic papers, 930 of Swaraj's); collector profile `D10_PROFILE=ext` for neighbouring topics; arXiv downloads are serial with 3 s spacing, text extraction in parallel, lone surrogates removed.
@@ -44,7 +44,7 @@
 
 ### Changed (5 Nov 2026, evening)
 - Package renamed `llm-squad1` to `llm`; "Squad-1" removed from the README, docstrings and test header (the old folder name `LLM_Squad1_Final` was my own naming, not a project name).
-- Added `docs/PILOT_1B_TOKEN_DIVISION_2026-11-05.md` (Raju's request: tokens per domain for the 1B pilot) and `docs/evidence/ravi_dedup_report_2026-11-05.json` (Ravi's report, checked against his bins).
+- Added `docs/team/PILOT_1B_TOKEN_DIVISION_2026-11-05.md` (Raju's request: tokens per domain for the 1B pilot) and `docs/evidence/ravi_dedup_report_2026-11-05.json` (Ravi's report, checked against his bins).
 
 ### Fixed (20 Dec 2026, `--resume auto` and unreadable checkpoints)
 - When checkpoints existed but none could be read, even for a moment (drive not ready, out of memory), `--resume auto` started from step 0 and overwrote `ckpt_last.pt`. It now stops with an error that names each file and the reason; running the same command again retries.
@@ -63,10 +63,10 @@
 
 ### Docs and housekeeping (5 Nov 2026)
 - New: `docs/INDEX.md` (current versus history), `PILOT_PLAN`, `CHECKPOINT_RELIABILITY`, `EVAL_REPRODUCTION`, `DATA_CLEANING_REPORT`, `DATASET_CARDS`, `SWARAJ_COLLECTOR_REVIEW`, `AVINASH_DRIVE_CHECK` (all 2026-11-0x), decision D10 in `docs/DECISIONS.md`, `scripts/compare_eval.py`.
-- Updated to the 5 Nov state: `README.md` status table and layout, `docs/PROGRESS_REPORT.md` (5 Nov section, open items by owner, risks), `docs/ASSIGNMENT_LEDGER.md` ("Since 25 Oct"), `docs/PREPILOT_TASKS_STATUS`, status notes in `checkpoints/README.md`, `TRAINING_PLAN_1p5B.md`, `HANDOFF_GPU.md`, `A100_RUN_RESULT` (baseline 26.9% on 3,544 questions replaces 24.5% on 2,337).
+- Updated to the 5 Nov state: `README.md` status table and layout, `docs/team/PROGRESS_REPORT.md` (5 Nov section, open items by owner, risks), `docs/team/ASSIGNMENT_LEDGER.md` ("Since 25 Oct"), `docs/PREPILOT_TASKS_STATUS`, status notes in `checkpoints/README.md`, `team/TRAINING_PLAN_1p5B.md`, `HANDOFF_GPU.md`, `A100_RUN_RESULT` (baseline 26.9% on 3,544 questions replaces 24.5% on 2,337).
 - `scripts/mutation_check.py`: the BPE mutant matched nothing since the 24 Oct digit-splitting change (reported as BAD PATTERN, run exits 1); pattern fixed; six mutants added for the reliability code; now 31/31 killed. `tests/results/*` refreshed (they dated from 27 Sep).
 - Removed: four stray untracked test files in the repository root (identical copies stay in the parent folder).
-- `docs/share/PRANA-G_Status_Update_2026-11-04.docx` replaced by the 5 Nov version.
+- `docs/team/share/PRANA-G_Status_Update_2026-11-04.docx` replaced by the 5 Nov version.
 
 ## 0.1.0 — first consolidated release
 Consolidates the delivered components (GQA integration, RoPE / Dynamic NTK / YaRN, tokenizer, conditional reward model)
@@ -80,7 +80,7 @@ into one package, after an independent component review. See `docs/REVIEW_FINDIN
 
 ### Added
 - `scripts/tokenize_parquet.py` (+ tests): streams Parquet shards into TOK1 `.bin` files with a frozen tokenizer in low memory, in parallel and resumable; `--count-only` gives per-domain token estimates from `char_count` in seconds. Also reads v4.0 entity-schema files (no `text` column): body taken from the `properties` JSON (`code_content`, else question+answer, else `description`) -- a proposed rule the data owners must confirm.
-- 24 Oct audit of the whole scale-up pipeline (see `docs/PROGRESS_REPORT.md`, "Failures and corrections"):
+- 24 Oct audit of the whole scale-up pipeline (see `docs/team/PROGRESS_REPORT.md`, "Failures and corrections"):
   - `scripts/tokenize_text.py`: tokenizer for `.txt` / `.txt.gz` corpora (the 34 GB math corpus, Multi-step, Astronomy, Finance, chemistry text); streams gzip, parallel, resumable; Windows `\r\n` and invalid bytes handled.
   - `scripts/tokenize_parquet.py`: big files are split into row-group jobs so one file uses every core; unique job names (same-named inputs no longer overwrite each other); lone surrogates repaired instead of crashing; inputs recorded in the manifest.
   - `scripts/merge_bins.py`, `scripts/check_bins.py`: one token file per domain; header / size / id-range / EOS / vocabulary integrity gate.
@@ -91,7 +91,7 @@ into one package, after an independent component review. See `docs/REVIEW_FINDIN
   - CI installs `pyarrow` (the pipeline tests no longer skip) and runs the repo lint; `.tok` files are stored byte-exact.
 - `tokenize_text.py --eot-domains` / `build_dataset.py` key `"eot": true`: documents separated by a line reading `<|endoftext|>`. Found on 28 Oct in the first 20 MB of the engineering reasoning corpus (problem + `<think>` trace + answer, with a blank line between almost every line): the blank-line rule gave 221,904 "documents" of 26 tokens on average (an end-of-text token after every paragraph, reasoning traces cut into pieces), the right rule gives 386 documents of 15,073 tokens; both pass `check_bins`.
 - `tokenize_text.py --start-domains D --start-prefix P` / `build_dataset.py` key `"start": "P"`: every document begins with a header line starting with `P` (the header line is dropped). Found on 29 Oct in Ravi's raw ChemPile text (`chempile-code|config=...|license=mit`, `chempile-education|...`, `chempile-paper|...`): code documents contain many blank lines, so the line rule cut them into fragments (and the header lines became tiny duplicate documents). On the first 20 MB the rule gives 2,715 whole documents of 7,639 characters on average, no duplicates, none under 60 characters.
-- `scripts/sample_outputs.py` (+ tests): real held-out inputs and outputs per domain, next-token top-1 accuracy, ten fixed probes with automatic pass/fail, and failure flags (repetition loop, empty, invalid UTF-8, copies the prompt); written as `.json` and `.md`. First H100 session analysed in `docs/FIRST_RUN_ANALYSIS_2026-10-27.md`.
+- `scripts/sample_outputs.py` (+ tests): real held-out inputs and outputs per domain, next-token top-1 accuracy, ten fixed probes with automatic pass/fail, and failure flags (repetition loop, empty, invalid UTF-8, copies the prompt); written as `.json` and `.md`. First H100 session analysed in `docs/team/FIRST_RUN_ANALYSIS_2026-10-27.md`.
 - `scripts/gpu_session.py`: the 3-hour GPU session as one command (`preflight` / `bench` / `smoke` / `train` / `eval` / `report` / `all`). Preflight checks the GPU, the exact git tag, the frozen tokenizer hash (also in every build manifest), `check_bins`, disk and permissions before any GPU time is spent; the benchmark picks the micro-batch; the 1.5B smoke test (60 steps, save, resume to 80) stops the session on a failure; a 30-step calibration on the real mix sets `max_steps` from the measured tokens/s and the run is killed if it overruns its budget by 10%; an interrupted run resumes with the same plan; `session_report.md` is the post for the group. Rehearsed end to end on CPU with the real frozen tokenizer (`tests/test_gpu_session.py`).
 - `merge_bins.py --cap-per-input N` and `val_mix.bin`: `llm.train --val-bin` takes ONE file, but the builder only writes per-domain validation files, and a plain concatenation would have validated on the first domain only (the evaluation reads the first 20 batches). The balanced file takes the same number of whole documents from every domain.
 - `build_dataset.py` writes `build_manifest.json` next to the bins (tokenizer SHA-256, code commit, config and its hash, tokens, input sizes) and honours `weights_sum` so a partial config reports epochs against the whole mix; `tokenize_text.py --max-tokens` estimates what is already in flight and no longer overshoots by the pipeline depth (a real run overshot 8M to 17M tokens).

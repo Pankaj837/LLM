@@ -2,7 +2,7 @@
 
 Owner: Namit (readiness plan §6, scientific evaluation and model capability validation).
 This folder answers the question "what can the model actually do", which validation loss on its own does not. It is the downstream
-benchmark that `docs/TRAINING_PLAN_1p5B.md` §7 lists as missing. The same frozen questions are scored on every checkpoint, so results
+benchmark that `docs/team/TRAINING_PLAN_1p5B.md` §7 lists as missing. The same frozen questions are scored on every checkpoint, so results
 from different checkpoints can be compared directly.
 
 ## What is in it (3,619 questions in 19 domains, version 2.1)

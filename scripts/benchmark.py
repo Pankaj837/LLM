@@ -7,7 +7,7 @@ For every preset and micro-batch size it builds the model, runs a few full optim
 AdamW) in the same precision as ``llm.train`` and reports tokens/s, peak GPU memory, an MFU estimate and what that means in
 GPU hours and rupees per 1B tokens. An out-of-memory result is reported (and larger batches of that preset are skipped), it
 never aborts the sweep. Results go to ``--out`` as JSON. Spend GPU minutes on this first: it replaces the estimates in
-``docs/TRAINING_PLAN_1p5B.md`` with measured numbers, and each row takes seconds.
+``docs/team/TRAINING_PLAN_1p5B.md`` with measured numbers, and each row takes seconds.
 """
 from __future__ import annotations
 

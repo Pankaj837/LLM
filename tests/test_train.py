@@ -1,6 +1,7 @@
 """Reference trainer (component C12): schedule, optimisation, determinism, resume, failure modes."""
 import json
 import math
+import sys
 
 import numpy as np
 import pytest
@@ -184,6 +185,10 @@ def _ddp_worker(rank, world, port, cfg_kwargs):
     import os
     os.environ.update(MASTER_ADDR="127.0.0.1", MASTER_PORT=str(port), RANK=str(rank), WORLD_SIZE=str(world), LOCAL_RANK=str(rank))
     train(TrainConfig(**cfg_kwargs))
+    # PyTorch leaves gloo's worker threads running after destroy_process_group(); one that still frees a tensor while Python
+    # shuts down aborts the finished process (about 1 run in 800 here). Skip that shutdown; an error above is still reported.
+    sys.stdout.flush()
+    os._exit(0)
 
 
 def test_two_process_ddp_matches_single_process_with_grad_accum_2(tmp_path):

@@ -19,7 +19,8 @@ def test_cpu_benchmark_reports_throughput_and_cost(tmp_path, capsys):
     assert [r["status"] for r in rows] == ["ok", "ok"] and all(r["tokens_per_s"] > 0 for r in rows)
     r = rows[1]
     assert r["hours_per_1B_tokens"] == pytest.approx(1e9 / r["tokens_per_s"] / 3600, abs=0.01)
-    assert r["rupees_per_1B_tokens"] == round(r["hours_per_1B_tokens"] * 330) or abs(r["rupees_per_1B_tokens"] - r["hours_per_1B_tokens"] * 330) < 2
+    # from the unrounded hours, as the script does; the rounded hours can be off by more than 2 rupees
+    assert r["rupees_per_1B_tokens"] == round(1e9 / r["tokens_per_s"] / 3600 * 330)
     assert "tokens/s" in capsys.readouterr().out
 
 

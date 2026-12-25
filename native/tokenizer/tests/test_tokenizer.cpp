@@ -16,6 +16,7 @@
 #include <cassert>
 #include <string>
 #include <vector>
+#include <unordered_set>
 
 namespace {
 
@@ -276,6 +277,28 @@ void test_special_token_text_in_a_document_stays_text(const std::string& tmp_dir
           "a document containing special-token text is stored unchanged");
 }
 
+void test_token_budget_stops_on_a_whole_document(const std::string& tmp_dir) {
+    tok::Tokenizer tokenizer;
+    std::vector<std::string> corpus = {
+        "first short document",
+        "second document, a little longer than the first one",
+        "third document",
+    };
+    tokenizer.train(corpus, 280, {"<|endoftext|>"});
+    const int eos = tokenizer.vocabulary().special_id("<|endoftext|>");
+    const uint64_t first = tokenizer.encode(corpus[0], std::unordered_set<std::string>{}).size() + 1;
+
+    // a budget that ends inside the second document
+    std::string train_path = tmp_dir + "_train.bin";
+    auto res = tok::compile_dataset_to_binary(corpus, tokenizer, train_path, tmp_dir + "_val.bin", 0.0, first + 3, "<|endoftext|>");
+
+    tok::MMapDataLoader loader;
+    loader.open(train_path);
+    auto ids = loader.get_batch(0, res.train_tokens);
+    check(res.train_tokens == first, "a token budget that ends inside a document keeps only the whole documents before it");
+    check(!ids.empty() && static_cast<int>(ids.back()) == eos, "a file cut by the token budget still ends with EOS");
+}
+
 } // namespace
 
 int main() {
@@ -296,6 +319,7 @@ int main() {
     test_text_cleaning_and_latex_preservation();
     test_binary_dataset_compilation_and_mmap_dataloader("test_dataset");
     test_special_token_text_in_a_document_stays_text("test_special_text");
+    test_token_budget_stops_on_a_whole_document("test_budget");
 
     std::cout << "\n" << (g_checks - g_failures) << "/" << g_checks << " checks passed.\n";
     if (g_failures > 0) {

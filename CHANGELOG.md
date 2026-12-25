@@ -7,8 +7,9 @@
 - `scripts/dedup_text.py`: two inputs with the same file name in different folders wrote to the same output, and the first one's documents were lost. Clashing names now get a short path hash (as in `dedup_parquet.py`), and an output that would overwrite its own input is refused.
 - `scripts/pubmed_to_parquet.py`: a `--limit-docs` quick check wrote the final file name, so a later full run reused the cut-down file. Quick checks now write `<name>.limit<N>.parquet`.
 - `scripts/synth_physai.py --docs` wrote up to `workers - 1` extra documents; the total is now exact.
+- `native/tokenizer`: when the token budget ran out inside a document, `compile_dataset_to_binary` wrote part of it without its EOS, and `scripts/check_bins.py` rejects such a file. It now stops on a whole document, as the Python tools do. No committed data or result is affected: the published `.bin` files were made by the Python scripts, and the CI run never reaches the budget. `native/README.md` now lists the changes made to the delivered C++ code.
 - Tokenizer READMEs: 31,680 merges (ids 256-31,935), not 31,936. `sft.py` docstring: the "before" loss is measured after `init_markers`.
-- Tests for each.
+- Tests for each (two new C++ checks: 50/50).
 
 ### Fixed (20 Dec 2026)
 - **Validation loss during training covered only the first domains.** `val_mix.bin` joins the domains, and `gpu_session.py` left the trainer at 20 batches from its start: 2 of 17 domains in the 100M A100 run, 2 of 20 in the 1.5B pilot (micro-batch 4). `gpu_session.py` now validates on the whole file; `llm.train --eval-batches` below the file size takes evenly spread windows. `val_mix.bin` is also rebuilt when the domains or `--val-cap` change. New losses are not comparable with the old ones, so a resumed run keeps the old `ckpt_best.pt` under another name and tracks the best afresh. `eval_domains.py` is unchanged.

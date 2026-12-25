@@ -2,6 +2,8 @@
 """Compare two ``eval_science.py`` result files: did a re-run reproduce a reference, or how do two checkpoints differ?
 
     # reproduction check (same checkpoint, new machine): exit 0 only if the run matches the reference
+    # (the reference JSON is not in the repo since 049d728; restore it with
+    #  git show 049d728^:results/eval_science_100m_step8250.json > results/eval_science_100m_step8250.json)
     python scripts/compare_eval.py --ref results/eval_science_100m_step8250.json --new my_rerun.json --reproduce
 
     # two different checkpoints on the same frozen question set: table of gains and regressions

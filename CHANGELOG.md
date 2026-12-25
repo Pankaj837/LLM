@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Fixed (26 Dec 2026, docs)
+- Math, Engineering and Chemistry-v2 checkpoint READMEs and F-32: the training-time validation check read the first 20 batches of `val.bin` in file order (163,840 tokens; 327,680 for Chemistry-v2), not 20 random batches of a few thousand tokens, so its gap to `eval.json` comes from which text it reads, not from sampling noise. Chemistry-v2's internal 2.9615 is the best check (step 2,250); that run overfits after it and the delivered checkpoint is the last step.
+- `docs/EVAL_REPRODUCTION_2026-11-04.md` and `scripts/compare_eval.py`: the reference JSON was removed in `049d728`; both now show how to restore it from history.
+- `checkpoints/51m_model_run/README.md`: the validation loss has three small upticks, so "monotonically" was not exact.
+
 ### Fixed (25 Dec 2026)
 - **Reward model swap test ran with dropout on.** `evaluate()` leaves the model in training mode, so `condition_swap_test` scored the pair with dropout active and the scores changed from run to run. It now scores in evaluation mode. Re-measured: the flip is unchanged for FiLM, concat and the ablated model, and the accuracy rows were never affected; `docs/REWARD_MODEL.md` shows the new scores.
 - `scripts/tokenize_parquet.py --delete-shards`: running the same command again took the deleted shards as finished, then emptied `train.bin` before failing. A job now counts as finished only if its `.bin` files exist (also in `tokenize_text.py`), and `merge_bins` writes to a temporary file, so a failed merge never destroys the existing output.

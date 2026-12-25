@@ -24,12 +24,12 @@ Chemistry submission.
 ## ⚠️ One number that doesn't match — explained, not a red flag
 
 `eval.json` reports `val.loss: 2.7424`, but the checkpoint's own training-time val_loss at step 5000 is
-**1.7872** — a large-looking gap. This is explained by scale, not inconsistency: the training loop's periodic
-val check only samples `eval_batches=20` random batches (a few thousand tokens) for a quick estimate, while
-`eval.json` evaluates **6,399,471 tokens** — the full held-out set. A much larger, less noisy sample giving a
-different number than a small periodic spot-check is expected, especially on a small, repetitive math corpus
-where the quick-check batches may not be representative. This is the same pattern seen on the Engineering and
-Chemistry-v2 submissions below (same eval script, same explanation) — not something to read as fabrication.
+**1.7872** — a large-looking gap. The training loop's periodic val check is not a random sample: it reads
+the first `eval_batches=20` batches of `val.bin` in file order (20 × 16 × 512 = 163,840 tokens), while
+`eval.json` evaluates **6,399,471 tokens** — the full held-out set. The gap is therefore a bias from where the
+check reads, not sampling noise: the start of the file is easier to predict than the file as a whole.
+(Correction, 26 Dec 2026: this was earlier described as 20 random batches of a few thousand tokens.) The Engineering submission shows the same effect in the other direction (its first 163,840 tokens are
+harder than the whole file) — not something to read as fabrication.
 
 The sample completions in `eval.json` show heavy repetition loops (e.g. "0.5x + 0.5x = 0.5x + 0.5x = ...",
 proofs looping "Let $f: X \to Y$ be a bijection" four times) — this is exactly what an undertrained small base

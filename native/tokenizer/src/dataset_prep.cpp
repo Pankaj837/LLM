@@ -46,10 +46,13 @@ BinaryCompileResult compile_dataset_to_binary(
 
         bool is_val = (val_ratio > 0.0) && ((doc_idx % static_cast<size_t>(1.0 / val_ratio)) == 0);
 
+        // Whole documents only, so every document ends with its EOS (the
+        // Python tools stop the same way, and scripts/check_bins.py rejects a
+        // file whose last token is not EOS).
+        if (current_total + ids.size() > max_target_tokens) break;
+
         uint64_t prev_check = current_total;
         for (int id : ids) {
-            if (current_total >= max_target_tokens) break;
-
             uint16_t u16_id = static_cast<uint16_t>(id & 0xFFFF);
             if (is_val) {
                 val_tokens.push_back(u16_id);

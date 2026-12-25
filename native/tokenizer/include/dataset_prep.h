@@ -14,7 +14,7 @@ struct DatasetHeader {
     uint32_t eos_token_id = 0;     // EOS Token ID
     uint64_t total_tokens = 0;     // Total token count in dataset
     uint32_t split_type = 0;       // 0 = train, 1 = val
-    uint64_t reserved = 0;         // Alignment padding (32 bytes header total)
+    uint64_t reserved = 0;         // Alignment padding (36 bytes header total)
 };
 #pragma pack(pop)
 
@@ -25,7 +25,7 @@ struct BinaryCompileResult {
     std::string val_bin_path;
 };
 
-// Cleans input documents, subsamples tokens up to max_target_tokens, appends
+// Cleans input documents, keeps whole documents up to max_target_tokens, appends
 // EOS after each document, and compiles binary dataset files train.bin and val.bin.
 BinaryCompileResult compile_dataset_to_binary(
     const std::vector<std::string>& raw_documents,

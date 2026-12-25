@@ -67,7 +67,7 @@ def process_member(job) -> dict:
     source, member, out_dir, min_chars, english_only, limit_docs = job
     name = Path(member or source).name
     stem = name[:-len(".xml.gz")] if name.endswith(".xml.gz") else Path(name).stem
-    out = Path(out_dir) / f"{stem}.parquet"
+    out = Path(out_dir) / (f"{stem}.limit{limit_docs}.parquet" if limit_docs else f"{stem}.parquet")   # a quick check is never reused as the full file
     if out.exists():
         meta = pq.ParquetFile(out).metadata
         return {"file": name, "docs": meta.num_rows, "chars": -1, "skipped": True}

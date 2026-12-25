@@ -503,6 +503,11 @@ def worker(args):
     return wid, kept, rej
 
 
+def split_docs(docs: int, workers: int) -> list:
+    """Documents per worker, adding up to exactly ``docs``."""
+    return [docs // workers + (w < docs % workers) for w in range(workers)]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True)
@@ -515,9 +520,9 @@ def main():
     except ImportError:         # the workers count any exception as a rejected draft, so five families would silently be missing
         ap.error("this script needs scipy: pip install scipy")
     os.makedirs(a.out, exist_ok=True)
-    per = -(-a.docs // a.workers)
+    per = split_docs(a.docs, a.workers)
     with Pool(a.workers) as p:
-        for wid, kept, rej in p.imap_unordered(worker, [(w, per, a.seed, a.out) for w in range(a.workers)]):
+        for wid, kept, rej in p.imap_unordered(worker, [(w, per[w], a.seed, a.out) for w in range(a.workers)]):
             print(f"worker {wid}: kept {kept}, rejected {rej}", flush=True)
 
 

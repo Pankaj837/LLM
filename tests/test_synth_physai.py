@@ -77,3 +77,9 @@ def test_dittus_boelter_documents_do_not_claim_a_numerical_solution():
 
 def test_skin_depth_never_uses_a_ferromagnetic_metal():
     assert not any("carbon steel" in text for text, _, _ in _docs(synth.fam_skin, 300))
+
+
+def test_docs_is_the_total_over_all_workers():
+    for docs, workers in ((3, 2), (100000, 8), (5, 8), (7, 3)):
+        per = synth.split_docs(docs, workers)
+        assert len(per) == workers and sum(per) == docs and max(per) - min(per) <= 1

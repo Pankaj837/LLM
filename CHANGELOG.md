@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+### Fixed (25 Dec 2026)
+- **Reward model swap test ran with dropout on.** `evaluate()` leaves the model in training mode, so `condition_swap_test` scored the pair with dropout active and the scores changed from run to run. It now scores in evaluation mode. Re-measured: the flip is unchanged for FiLM, concat and the ablated model, and the accuracy rows were never affected; `docs/REWARD_MODEL.md` shows the new scores.
+- `scripts/tokenize_parquet.py --delete-shards`: running the same command again took the deleted shards as finished, then emptied `train.bin` before failing. A job now counts as finished only if its `.bin` files exist (also in `tokenize_text.py`), and `merge_bins` writes to a temporary file, so a failed merge never destroys the existing output.
+- `scripts/dedup_text.py`: two inputs with the same file name in different folders wrote to the same output, and the first one's documents were lost. Clashing names now get a short path hash (as in `dedup_parquet.py`), and an output that would overwrite its own input is refused.
+- `scripts/pubmed_to_parquet.py`: a `--limit-docs` quick check wrote the final file name, so a later full run reused the cut-down file. Quick checks now write `<name>.limit<N>.parquet`.
+- `scripts/synth_physai.py --docs` wrote up to `workers - 1` extra documents; the total is now exact.
+- Tokenizer READMEs: 31,680 merges (ids 256-31,935), not 31,936. `sft.py` docstring: the "before" loss is measured after `init_markers`.
+- Tests for each.
+
 ### Fixed (20 Dec 2026)
 - **Validation loss during training covered only the first domains.** `val_mix.bin` joins the domains, and `gpu_session.py` left the trainer at 20 batches from its start: 2 of 17 domains in the 100M A100 run, 2 of 20 in the 1.5B pilot (micro-batch 4). `gpu_session.py` now validates on the whole file; `llm.train --eval-batches` below the file size takes evenly spread windows. `val_mix.bin` is also rebuilt when the domains or `--val-cap` change. New losses are not comparable with the old ones, so a resumed run keeps the old `ckpt_best.pt` under another name and tracks the best afresh. `eval_domains.py` is unchanged.
 - **The option-order check could not fail.** The benchmark's prompt leaves the options out, so reversing them never changes an answer (recorded: 400 of 400). It stays as a check of the scorer, labelled as such. New `option_order` in `analyze_checkpoint.py` lists the options in the prompt, reverses them, and reports how often the model keeps the same option and how often the same letter. Not run on a trained checkpoint yet.

@@ -130,7 +130,10 @@ def condition_swap_test(model, tok, max_len, device, prompt, detailed, brief):
     """
     ids = [encode_pair(tok, prompt, r, max_len) for r in (detailed, brief)]
     x, m = collate(ids, max_len, device)
+    was_training = model.training
+    model.eval()                                   # dropout would add noise to the scores
     scores = model.score_all_conditions(x, m)      # [2, n_cond]
+    model.train(was_training)
 
     rows = []
     for ci, cname in enumerate(CONDITIONS):

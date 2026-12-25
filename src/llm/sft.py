@@ -25,7 +25,7 @@ What this module guarantees (each point has a test in ``tests/test_sft.py``):
   * The base checkpoint is verified (config, vocabulary hash, optional SHA-256) and is only ever read, never written. The three role
     markers were never seen in pretraining (measured), so their embeddings start from the word embeddings (``init_markers``, on by default).
   * Optimizer state is not saved: an SFT run is short (about an hour on one H100 for 20-50k examples); a failed run is repeated.
-  * Training stops on a non-finite loss. The base model's loss on the validation responses and on pretraining validation files
+  * Training stops on a non-finite loss. The starting model's loss (base weights after ``init_markers``) on the validation responses and on pretraining validation files
     (``retain_val``: forgetting check) is measured before training and again at the end.
 """
 from __future__ import annotations

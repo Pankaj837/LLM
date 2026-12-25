@@ -52,13 +52,19 @@ should land.
 
 ### Condition-swap test
 
-One pair, one backbone pass, scored under each condition:
+One pair from a held-out topic ("Should I learn a second language?"), one backbone pass, scored under each condition
+(FiLM, seed 0):
 
 ```
-helpful   detailed=+2.880  brief=-2.777  -> detailed
-concise   detailed=-2.548  brief=+2.366  -> brief
-formal    detailed=-2.565  brief=-2.500  -> brief
+helpful   detailed=+2.992  brief=-2.757  -> detailed
+concise   detailed=-2.303  brief=+2.659  -> brief
+formal    detailed=-2.811  brief=-3.091  -> n/a   (both answers are casual, so formality cannot decide)
 ```
+
+These scores are measured with dropout off. Before 25 Dec 2026 the swap test ran in training mode (dropout on), so the
+scores printed then varied from run to run; re-measured in evaluation mode, the flip is unchanged for all three models
+(FiLM and concat flip, the ablated model does not) and the accuracy rows above are unchanged (they were always measured
+in evaluation mode).
 
 The ranking inverts between `helpful` and `concise`. This is the load-bearing
 result — high overall accuracy can be achieved by a model that has quietly

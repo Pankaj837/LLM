@@ -152,9 +152,11 @@ def process_file(job) -> dict:
                      min_chars=min_chars, rgs=[rg_lo, rg_hi], size=st_in.st_size, mtime=int(st_in.st_mtime))
     if not count_only and stats_p.exists() and not force:
         done = json.loads(stats_p.read_text())
-        if done.get("fingerprint") == fp:
+        bins_there = all((Path(out_dir) / f"{stem}.{s}.bin").exists() for s in ("train", "val"))
+        if done.get("fingerprint") == fp and bins_there:
             return done
-        print(f"[tokenize] {stem}: settings, vocabulary or input changed since the earlier run -> recomputing", flush=True)
+        print(f"[tokenize] {stem}: " + ("its .bin files are missing (e.g. --delete-shards)" if done.get("fingerprint") == fp
+                                          else "settings, vocabulary or input changed since the earlier run") + " -> recomputing", flush=True)
 
     pf = pq.ParquetFile(path)
     names = set(pf.schema_arrow.names)
@@ -239,7 +241,22 @@ def process_file(job) -> dict:
 
 
 def merge_bins(shards, out: str, vocab_size: int, eos_id: int, split: int) -> int:
-    """Concatenate shard ``.bin`` files (headers stripped) into one valid TOK1 file. Returns total tokens."""
+    """Concatenate shard ``.bin`` files (headers stripped) into one valid TOK1 file. Returns total tokens.
+
+    Written to ``out + ".tmp"`` and renamed at the end, so a failed merge never destroys an existing ``out``.
+    """
+    tmp = out + ".tmp"
+    try:
+        total = _merge_into(shards, tmp, vocab_size, eos_id, split)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
+    os.replace(tmp, out)
+    return total
+
+
+def _merge_into(shards, out: str, vocab_size: int, eos_id: int, split: int) -> int:
     total = 0
     with open(out, "wb") as fo:
         fo.write(b"\0" * HEADER_SIZE)

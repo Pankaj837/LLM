@@ -116,3 +116,21 @@ def test_training_entrypoint_runs_as_a_module(train_run):
 def test_report_shows_surface_baseline_and_uses_held_out_swap_prompt(train_run):
     assert "surface-heuristic baseline" in train_run.stdout
     assert "held-out prompt" in train_run.stdout
+
+
+def test_swap_test_scores_with_dropout_off_and_restores_the_mode(vocab_path):
+    import torch
+    from llm.reward.reward_model import ConditionalRewardModel
+    from llm.reward.train_reward import condition_swap_test
+    from llm.reward.transformer import TransformerConfig
+    from llm.reward.preferences import swap_pair_for
+    from llm.tokenizer import BPETokenizer
+    tok = BPETokenizer.from_file(vocab_path)
+    torch.manual_seed(0)
+    model = ConditionalRewardModel(TransformerConfig(vocab_size=tok.n_vocab, d_model=32, n_layer=2, n_head=4, max_seq_len=96,
+                                                     dropout=0.5), num_conditions=len(CONDITIONS), pad_id=0).train()
+    prompt = TOPICS[0][0]
+    detailed, brief = swap_pair_for(prompt)
+    runs = [condition_swap_test(model, tok, 96, "cpu", prompt, detailed, brief)[0] for _ in range(3)]
+    assert runs[0] == runs[1] == runs[2]           # the same pair always gets the same scores
+    assert model.training                          # and training mode is left as it was

@@ -5,7 +5,7 @@
 
 | | |
 |---|---|
-| File | `vocab32k.tok` (V1 format; ids 0–255 raw bytes, 31,936 merges, then 64 special tokens: ids 31,936–31,999) |
+| File | `vocab32k.tok` (V1 format; ids 0–255 raw bytes, 31,680 merges (ids 256–31,935), then 64 special tokens: ids 31,936–31,999) |
 | n_vocab | 32,000 (fits `uint16`) |
 | EOS | `<|endoftext|>` = **31,936** (the document boundary the data pipeline appends) |
 | SHA-256 | `10b3c5aecf6b81746bf86f8c18f8c576bf716a3620e7632e8fc2684006b51cdc` |

@@ -59,13 +59,22 @@ def _docs(fi, records):
         yield "\n".join(block)
 
 
+def _unique_name(path: str, name: str) -> str:
+    stem, ext = (name[:-7], ".txt.gz") if name.endswith(".txt.gz") else os.path.splitext(name)
+    return f"{stem}-{hashlib.blake2b(os.path.abspath(path).encode(), digest_size=3).hexdigest()}{ext}"
+
+
 def clean_files(paths, out_dir, min_chars=0, max_fffd=2, records="line") -> dict:
     os.makedirs(out_dir, exist_ok=True)
     seen: set = set()
     report = {"files": {}, "total": {"in": 0, "kept": 0, "duplicate": 0, "broken": 0, "short": 0}}
-    for p in paths:
+    base = [os.path.basename(p) for p in paths]
+    out_names = [n if base.count(n) == 1 else _unique_name(p, n) for p, n in zip(paths, base)]   # same-named inputs from different folders must not overwrite each other
+    for p, out_name in zip(paths, out_names):
+        if os.path.abspath(os.path.join(out_dir, out_name)) == os.path.abspath(p):
+            raise ValueError(f"{p}: the output would overwrite this input; choose another --out")
         st = {"in": 0, "kept": 0, "duplicate": 0, "broken": 0, "short": 0}
-        with _open_in(p) as fi, _open_out(os.path.join(out_dir, os.path.basename(p))) as fo:
+        with _open_in(p) as fi, _open_out(os.path.join(out_dir, out_name)) as fo:
             for doc in _docs(fi, records):
                 if not doc.strip():
                     continue
@@ -83,7 +92,7 @@ def clean_files(paths, out_dir, min_chars=0, max_fffd=2, records="line") -> dict
                 seen.add(k)
                 fo.write(doc + ("\n" if records == "line" else "\n\n"))
                 st["kept"] += 1
-        report["files"][os.path.basename(p)] = st
+        report["files"][out_name] = st
         for k, v in st.items():
             report["total"][k] += v
     with open(os.path.join(out_dir, "dedup_report.json"), "w", encoding="utf-8") as f:

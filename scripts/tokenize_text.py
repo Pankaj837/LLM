@@ -228,7 +228,8 @@ def process_input(domain: str, path: str, name: str, a, ex, seen, earlier=()) ->
                         size=st_in.st_size, mtime=int(st_in.st_mtime), **({"earlier": list(earlier)} if a.dedup else {}))
     if not a.count_only and stats_p.exists() and not a.force:
         done = json.loads(stats_p.read_text())
-        if done.get("fingerprint") == fp and (hashes_p.exists() or not a.dedup):
+        bins_there = all((out / f"{name}.{s}.bin").exists() for s in ("train", "val"))
+        if done.get("fingerprint") == fp and bins_there and (hashes_p.exists() or not a.dedup):
             if a.dedup:                         # the inputs after this one must still not repeat its documents
                 seen.update(np.load(hashes_p).tolist())
             return done

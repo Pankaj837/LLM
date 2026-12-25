@@ -182,3 +182,25 @@ def test_main_end_to_end_manifest(setup):
     man = json.loads((tmp / "e" / "manifest.json").read_text())
     assert man["tokenizer_sha256"] == BPETokenizer.file_sha256(str(vocab))
     assert read_header(str(tmp / "e" / "train.bin")).total_tokens == man["train_tokens"]
+
+
+def test_rerun_after_delete_shards_keeps_the_merged_files(setup):
+    tmp, vocab, shard = setup
+    out = tmp / "ds"
+    args = [str(shard), "--out", str(out), "--vocab", str(vocab), "--workers", "1", "--val-frac", "0.5", "--delete-shards"]
+    assert tp.main(args) == 0
+    first = {s: (out / f"{s}.bin").read_bytes() for s in ("train", "val")}
+    assert not (out / "s0.train.bin").exists()
+    assert tp.main(args) == 0                     # the same command again: shards are rebuilt, nothing is lost
+    assert {s: (out / f"{s}.bin").read_bytes() for s in ("train", "val")} == first
+
+
+def test_a_failed_merge_leaves_the_existing_output_alone(setup):
+    tmp, vocab, shard = setup
+    st = tp.process_file(_job(shard, tmp / "m", vocab))
+    out = tmp / "m" / "merged.bin"
+    assert tp.merge_bins([str(tmp / "m" / "s0.train.bin")], str(out), 300, 299, 0) == st["train_tokens"]
+    before = out.read_bytes()
+    with pytest.raises(FileNotFoundError):
+        tp.merge_bins([str(tmp / "m" / "missing.train.bin")], str(out), 300, 299, 0)
+    assert out.read_bytes() == before and not Path(str(out) + ".tmp").exists()

@@ -65,3 +65,23 @@ def test_dedup_parquet_expect_files_catches_incomplete_downloads(tmp_path):
     with pytest.raises(SystemExit):
         dp.main([str(tmp_path / "*.parquet"), "--out", str(tmp_path / "o"), "--expect-files", "63"])
     assert dp.main([str(tmp_path / "*.parquet"), "--out", str(tmp_path / "o"), "--expect-files", "1"]) == 0
+
+
+def test_same_named_inputs_in_different_folders_do_not_overwrite_each_other(tmp_path):
+    (tmp_path / "math").mkdir(); (tmp_path / "physics").mkdir()
+    one, two = "A first document that is long enough to be kept.", "A second, different document that is also kept."
+    (tmp_path / "math" / "corpus.txt").write_text(one + "\n", encoding="utf-8")
+    (tmp_path / "physics" / "corpus.txt").write_text(two + "\n", encoding="utf-8")
+    out = tmp_path / "out"
+    rep = dd.clean_files([str(tmp_path / "math" / "corpus.txt"), str(tmp_path / "physics" / "corpus.txt")], str(out))
+    kept = sorted(line for f in out.glob("corpus-*.txt") for line in f.read_text(encoding="utf-8").splitlines())
+    assert kept == sorted([one, two]) and rep["total"]["kept"] == 2 and len(rep["files"]) == 2
+
+
+def test_refuses_to_write_over_its_own_input(tmp_path):
+    f = tmp_path / "a.txt"
+    f.write_text(A + "\n", encoding="utf-8")
+    import pytest
+    with pytest.raises(ValueError):
+        dd.clean_files([str(f)], str(tmp_path))
+    assert f.read_text(encoding="utf-8") == A + "\n"

@@ -65,3 +65,15 @@ def test_loose_files_and_tokenize_parquet_can_read_the_output(tmp_path):
     import tokenize_parquet as tp
     st = tp.process_file((str(out / "pubmed26n0009.parquet"), str(tmp_path / "c"), None, 0.0, False, 0, True, True))
     assert st["docs"] == 1 and st["per_domain"]["medical"]["docs"] == 1
+
+
+def test_a_limit_docs_quick_check_is_not_reused_by_the_full_run(tmp_path):
+    many = "".join(_article(i, f"Title {i}", f"<Abstract><AbstractText>{LONG}</AbstractText></Abstract>") for i in range(1, 11))
+    d = tmp_path / "x"
+    d.mkdir()
+    (d / "pubmed26n0007.xml.gz").write_bytes(gzip.compress(("<?xml version='1.0'?><PubmedArticleSet>" + many + "</PubmedArticleSet>").encode()))
+    out = tmp_path / "o"
+    assert pp.main([str(d), "--out", str(out), "--workers", "1", "--limit-docs", "3"]) == 0
+    assert pq.read_table(out / "pubmed26n0007.limit3.parquet").num_rows == 3
+    assert pp.main([str(d), "--out", str(out), "--workers", "1"]) == 0
+    assert pq.read_table(out / "pubmed26n0007.parquet").num_rows == 10

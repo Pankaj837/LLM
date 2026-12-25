@@ -22,8 +22,9 @@ hash in §Hashes), bundled as `engineering_model_51m.zip` alongside Math and a s
 ## ⚠️ Eval number gap — same explanation as Math
 
 `eval.json` reports `val.loss: 2.9451` (over 17,150,433 tokens — the full held-out set) vs. the checkpoint's
-own training-time spot-check val_loss of 3.3616 (20 random batches). Same cause as the Math submission: a
-full-val-set evaluation is expected to differ from a small periodic sample. Not a red flag on its own.
+own training-time val_loss of 3.3616, which covers only the first 20 batches of `val.bin` (163,840 tokens, in
+file order). Same cause as the Math submission: the check reads the start of the file, which here is harder to
+predict than the whole file. Not a red flag on its own.
 
 ## Data integrity confirmed (2026-10-14)
 

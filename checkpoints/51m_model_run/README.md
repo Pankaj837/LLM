@@ -25,7 +25,7 @@ below is independently verified, not taken on the submitter's word.
 **Yes, this specific run (5,000 steps) completed cleanly.**
 - `metrics.jsonl` has exactly 500 lines, steps 10 → 5000 in strict, unbroken order (`log_interval=10`), no
   duplicate or missing steps.
-- Loss and perplexity fall monotonically with no NaN/Inf anywhere: val loss 6.68 → 3.84, val perplexity
+- Loss and perplexity fall almost every check (three small upticks, e.g. 4.837 → 4.842) with no NaN/Inf anywhere: val loss 6.68 → 3.84, val perplexity
   **794.5 → 46.4**.
 - The LR schedule behaves exactly as configured: peaks at `0.0006` (the configured `lr`), and floors at
   `6.00e-05` precisely at step 5000 — that's `min_lr_ratio (0.1) × peak (0.0006)`, confirming the cosine decay

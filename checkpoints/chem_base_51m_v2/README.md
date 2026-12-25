@@ -20,11 +20,13 @@ verifies cleanly. See `../chem_base_51m/README.md` for the original findings thi
   states that" — all round-trip exactly.
 - **Checkpoint's own recorded `vocab_sha256` matches the delivered `vocab.tok` exactly.**
 - **`metrics.jsonl` is clean** (500 lines, monotonic, no NaN/Inf). Checkpoint's internal `train_loss`
-  (1.1799) matches `metrics.jsonl`'s last line exactly; `val_loss` differs somewhat (2.9615 internal vs.
-  3.2979 in the log) — within the small-sample noise range seen on other submissions' quick periodic checks
-  (`eval_batches=20`), not a new red flag.
-- `eval.json`'s own val_loss (3.3964, over 449,002 held-out tokens) is in the same range — consistent with a
-  harder-to-predict domain than the training loop's spot checks suggested, same pattern as Math/Engineering.
+  (1.1799) matches `metrics.jsonl`'s last line exactly; `val_loss` differs (2.9615 internal vs. 3.2979
+  in the log's last check). The trainer of the time stored the *best* validation loss in `ckpt_last.pt`, and
+  2.9615 is the logged value at step 2,250. After that step the validation loss rises at every check while the
+  training loss keeps falling, so this run overfits after step 2,250, and the delivered step-5000 checkpoint is
+  the last one, not the best. (Correction, 26 Dec 2026: this was earlier put down to sampling noise.)
+- `eval.json`'s own val_loss (3.3964, over 449,002 held-out tokens) is close to the last logged check (3.2979),
+  which read only the first 20 × 32 × 512 = 327,680 tokens of `val.bin`.
 
 ## Full held-out eval independently reproduced (2026-10-14)
 

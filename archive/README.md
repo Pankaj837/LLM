@@ -10,7 +10,7 @@ By the letter of the restructuring instructions it looks like an archive candida
 not dead code: it is the only backward-compatibility path for any code (inside or outside this repo) still doing
 `from llm.yarn import YaRNRotaryEmbedding`. Moving it out of the package would silently break that import instead
 of just deprecating it. If nothing turns out to depend on it, it can be deleted outright in a later pass — that is
-a smaller, more honest change than parking it here while still needing it importable.
+a smaller change than parking it here while still needing it importable.
 
 ## What is *not* inside this repository, and was left alone
 This repo (`LLM/`) was built by consolidating several sibling directories that sit next to it, not

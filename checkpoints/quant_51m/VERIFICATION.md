@@ -24,17 +24,16 @@ I checked independently rather than taking the self-report at face value.**
   SHA-256 `60b3cb85…e06a` — **independently confirmed**: this is the exact hash of the checkpoint Prabanjan
   separately submitted to complete `../51m_model_run/` (Biology + Earth & Science), and it's also the exact
   Git LFS object hash referenced in Aarav's Scientific Programming submission's `models/base/ckpt_best.pt`
-  pointer. Three independent submissions referencing the identical shared checkpoint hash is strong
-  corroboration this is a real, shared artifact, not three separate claims.
+  pointer. Three independent submissions reference the identical checkpoint hash, so it is one shared
+  artifact, not three separate claims.
 - Om's own reported "false alarm" in his `lr_schedule_ok` checker was independently sensible: the two flagged
   points (step 20 during warmup, steps 4970–4990 at the cosine floor) are exactly where a correct schedule
   would sit, so his correction is right.
 
 ## Assessment
 
-No inconsistencies found. The self-reported overfitting on Run A's `ckpt_last.pt` (step 5000, perplexity 435,
-9/18 generated samples copying 20+ words verbatim) is itself a strong authenticity signal — nobody fabricating
-a result would report their own model memorizing and failing this clearly, with exact verbatim-copy counts.
+No inconsistencies found. Om reports the overfitting on Run A's `ckpt_last.pt` himself (step 5000, perplexity 435,
+9/18 generated samples copying 20+ words verbatim), with exact verbatim-copy counts.
 **Recommendation (matches Om's own): use `submission_quant_finetune/ckpt_best.pt`, not either `ckpt_last.pt`.**
 
 Checkpoint files (4 × ~591 MB) and the reproduce/Kaggle notebook kit are not committed here (exceed GitHub's

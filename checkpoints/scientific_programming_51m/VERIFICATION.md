@@ -12,17 +12,17 @@ decision: an ownership discrepancy flagged by Aarav's own report (see §Attribut
 - **`vocab.tok`'s SHA-256 (`7a56c0…fd362`) is identical to the team's shared `final_vocab_51m.tok`** — same
   vocabulary used by Prabanjan's Biology+Earth run and Om's Quant fine-tune.
 - **`reports/evaluation.json` and `evaluation_pretrained.json` had a minor export glitch** (a stray literal
-  `\n` after the closing `}`, making them fail strict JSON parsing) — fixed in the copies here; not a sign of
-  anything wrong, just a trailing-text artifact from however the files were written out.
+  `\n` after the closing `}`, making them fail strict JSON parsing) — fixed in the copies here; the stray text
+  is left over from how the files were written out.
 - **Fully self-consistent numbers**: `reports/metrics.jsonl`'s last line (step 7020, val_loss 2.0545) matches
   `evaluation.json`'s val_loss (2.0537) and `RESULTS.md`'s stated 2.0537/PPL 7.80 closely; the pre-fine-tune
   checkpoint's `evaluation_pretrained.json` (val_loss 6.8352, PPL 930.03) matches `RESULTS.md` **exactly**.
   `training_history.json`'s three-stage breakdown (5000→5020→6020→7020, token counts per stage) is internally
   consistent with the final 22-repository, 22,632,151-token corpus described in `RESULTS.md`.
-- **Honest, specific self-reporting**: explicitly notes sampled outputs still show "repetition and
+- **Specific self-reporting**: explicitly notes sampled outputs still show "repetition and
   cross-language leakage," names exactly which languages (SQL, MATLAB, Bash, LaTeX) are far below their
   provisional token targets, and states plainly "it does not establish production-quality scientific code
-  generation." This is not an inflated report.
+  generation."
 - **References commit `054d8ff`** (this repo's actual commit from earlier in this project) as the code version
   used — consistent, checkable provenance.
 
@@ -36,11 +36,11 @@ SHA-256 identities (`60b3cb85…e06a` for the base model — see cross-check bel
 spectral-tested here, unlike every other submission in this directory. **To close this gap, we'd need the
 actual LFS objects** (a `git lfs pull` against the real repo, or the files sent directly).
 
-**Cross-check that still gives confidence**: the base-model LFS pointer's hash (`60b3cb85…e06a`) is *exactly*
+**Cross-check on the base model**: the base-model LFS pointer's hash (`60b3cb85…e06a`) is *exactly*
 the same checkpoint Prabanjan separately delivered to complete `../51m_model_run/`, and the same one Om's
-Quant fine-tune in `../quant_51m/` started from. Three independent people referencing byte-identical hashes
-for the same shared base checkpoint is strong corroborating evidence, even without loading Aarav's own
-fine-tuned weights directly.
+Quant fine-tune in `../quant_51m/` started from. Three people reference byte-identical hashes for this
+shared base checkpoint independently of each other; Aarav's own fine-tuned weights were still not loaded
+directly.
 
 ## Attribution (raised in Aarav's report; team decision needed)
 

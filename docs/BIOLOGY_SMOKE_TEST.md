@@ -33,7 +33,7 @@ the exact files and hashes are in `data/bio/manifest.json`.
 | Split by **document**, stratified per source (5%) | never by chunk; validation text is unseen in training |
 | Tokenizer trained on **training documents only**, vocab 8000 | the vocabulary itself cannot leak validation text; 8000 matches the reference model |
 | Per-source validation + control + bits-per-byte | an average would hide the noisy OCR source; bpb is tokenizer-independent so results compare across datasets |
-| `small` preset (6.3M), 1,400 steps × 16 × 256 tokens ≈ 1.07 epoch | one pass ⇒ no repeated data ⇒ honest validation; ~25 min on CPU |
+| `small` preset (6.3M), 1,400 steps × 16 × 256 tokens ≈ 1.07 epoch | one pass ⇒ no repeated data ⇒ a fair validation; ~25 min on CPU |
 
 ## 3. Data integrity checks (all recorded in the manifest)
 

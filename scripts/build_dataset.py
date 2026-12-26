@@ -159,7 +159,7 @@ def main(argv=None) -> int:
         raise SystemExit("integrity check FAILED: do not train on these files")
     plan = int(cfg.get("plan_tokens", 0))
     # weights are shares of the WHOLE mix: when this config holds only one owner's domains, ``weights_sum`` (the sum of all
-    # domains' weights in the full config) keeps the epoch report honest
+    # domains' weights in the full config) keeps the epoch report accurate
     wsum = float(cfg.get("weights_sum") or sum(float(d["weight"]) for d in cfg["domains"]))
     print("\ndomain               train tokens   weight   epochs at plan_tokens")
     for d in cfg["domains"]:

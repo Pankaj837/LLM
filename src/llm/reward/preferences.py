@@ -1,6 +1,6 @@
 """Synthetic preference data with deliberately conflicting criteria.
 
-Honest framing for the writeup: this is *not* human preference data. It is a
+Note for the write-up: this is *not* human preference data. It is a
 controlled testbed. Each response is generated with two known attributes —
 detail level and register — and the preference labels are derived from those
 attributes rather than collected from annotators.
@@ -252,7 +252,7 @@ def build_dataset(seed: int = 0) -> List[PreferencePair]:
                     winner = prefers(cond, a, b)
                     if winner is None:
                         continue
-                    # Flag pairs where the criteria genuinely disagree — these
+                    # Flag pairs where the criteria really disagree — these
                     # are the ones that a non-conditional reward model
                     # provably cannot get right for every criterion at once.
                     others = [prefers(c, a, b) for c in CONDITIONS if c != cond]

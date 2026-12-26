@@ -29,7 +29,7 @@ The 3 Nov report (24.5% against 22.6% chance) used 2,337 questions and the plain
 ## How to reproduce (one checkpoint, one command)
 The reference result JSON was removed from the repo on 13 Nov (`049d728`, 3 MB); the first line below restores it from history.
 ```
-git show 049d728^:results/eval_science_100m_step8250.json > results/eval_science_100m_step8250.json
+git restore --source=049d728^ -- results/eval_science_100m_step8250.json
 python scripts/eval_science.py --ckpt <ckpt_best.pt> --vocab tokenizers/vocab32k_v2/vocab32k.tok --exclude results/leakage_all.json --out my_run --device cpu
 python scripts/compare_eval.py --ref results/eval_science_100m_step8250.json --new my_run.json --reproduce
 ```

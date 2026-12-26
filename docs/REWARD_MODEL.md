@@ -117,8 +117,8 @@ The team's tokenizer is C++ with no Python bindings, but the reward model trains
 `src/llm/tokenizer.py` is a line-for-line Python port of `pretokenize` and `bpe_encode_piece` that loads the same `vocab.tok`
 file (one implementation for the whole stack; an earlier second copy had diverged on unknown-id decoding).
 `tests/test_cpp_parity.py` asserts id-for-id equality with the C++ `encode_cli` on punctuation, contractions, multi-byte
-UTF-8, digit/letter boundaries and repeated whitespace. **It needs the C++ binary and the real `vocab.tok`, which are not part
-of this repository, so C++ parity is currently UNVERIFIED.**
+UTF-8, digit/letter boundaries and repeated whitespace. **Parity is verified:** CI builds the binary from `native/` and
+runs this test on every push; see `docs/CPP_TOKENIZER_PARITY.md`.
 
 ## Limitations
 

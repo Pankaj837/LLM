@@ -46,8 +46,8 @@ directly.
 
 Aarav's `REPORT.md` states directly: *"The collection-plan README allocates 2% of the wider corpus to this
 domain... That README lists **Pankaj** as owner, while the group chat lists **Aarav**; this repository
-preserves both source documents so the ownership discrepancy is visible."* That README lists me as owner; I have left both
-documents as they are, for the team to decide who owns the Scientific Programming domain going forward.
+preserves both source documents so the ownership discrepancy is visible."* That README lists Pankaj as owner; both
+documents are left as they are, for the team to decide who owns the Scientific Programming domain going forward.
 
 ## Not committed
 `train.bin` (41 MB), `val.bin` (2.2 MB), `vocab.tok` (113 KB, identical to the team's shared vocabulary — not

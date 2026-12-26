@@ -111,8 +111,9 @@ cd native/tokenizer && cmake -B build && cmake --build build && cd ../..   # nee
 ./native/tokenizer/build/prepare_dataset <a text corpus> vocab.tok 8000    # train a real vocabulary
 TOK_CLI=native/tokenizer/build/encode_cli TOK_VOCAB=vocab.tok python -m pytest tests/test_cpp_parity.py -v
 ```
-Results: `docs/CPP_TOKENIZER_PARITY.md` (46/46 on the team's own C++ test suite; identical token ids on every
-parity case between the C++ and Python tokenizers, on a real trained vocabulary).
+Results: `docs/CPP_TOKENIZER_PARITY.md` (46/46 on the team's own C++ test suite when verified, 50/50 with the
+checks added since; identical token ids on every parity case between the C++ and Python tokenizers, on a real
+trained vocabulary).
 
 ## Layout
 

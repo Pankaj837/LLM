@@ -47,7 +47,7 @@ per component, what was kept as delivered, what was changed, and what is still t
 - **A validation set that shares text with training looks great and means nothing.** Measure overlap explicitly (the
   manifest records it).
 - **Report bits-per-byte alongside loss** so runs with different tokenizers (or different datasets such as chemistry and
-  earth science) can be compared honestly.
+  earth science) can be compared fairly.
 - **A test that can't fail proves nothing.** Two of the first policy tests passed on broken code; mutation testing exposed it
   (`scripts/mutation_check.py`).
 - The RoPE integration report says the KV-repeat must follow RoPE “or the position maths breaks”. Both orders give identical

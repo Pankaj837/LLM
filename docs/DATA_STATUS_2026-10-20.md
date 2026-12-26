@@ -40,7 +40,7 @@ Checked against the real files (field census over 16–24 evenly spaced row grou
 
 ## Plan to the first training run
 1. Freeze the 32K tokenizer: candidate `tokenizers/vocab32k_v2/vocab32k.tok` is built and verified; approve, then freeze. Ravikant tokenizes with it.
-2. One honest count: `scripts/tokenize_parquet.py --count-only` (Parquet) and `scripts/tokenize_text.py --count-only` (text) give rows, characters and ~tokens per domain in minutes.
+2. One full count: `scripts/tokenize_parquet.py --count-only` (Parquet) and `scripts/tokenize_text.py --count-only` (text) give rows, characters and ~tokens per domain in minutes.
 3. Clean: `scripts/dedup_parquet.py` / `scripts/dedup_text.py` (exact, across files); cross-dataset near-duplicate removal is still open (Avinash).
 4. Tokenize with `scripts/tokenize_parquet.py` / `scripts/tokenize_text.py` (measured: ~1.3M tokens/s on 8 cores, so 25B tokens ≈ 5 h; ~50 GB of output), merge per domain (`scripts/merge_bins.py`), check (`scripts/check_bins.py`).
 5. Smoke test, then the run: budget, recipe, mix and checklist are in `docs/team/TRAINING_PLAN_1p5B.md`.

@@ -72,7 +72,7 @@ learned one global notion of quality and ignores the condition input entirely.
 The flip cannot.
 
 The two controls close off that explanation. Shuffling conditions at test time
-drops accuracy to chance (0.542), so the model is genuinely reading the
+drops accuracy to chance (0.542), so the model is really reading the
 condition. Shuffling them during *training* produces a model with a
 sensitivity gap of exactly zero and no flip — the failure mode, reproduced
 deliberately.

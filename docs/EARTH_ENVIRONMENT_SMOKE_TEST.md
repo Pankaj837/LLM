@@ -79,7 +79,7 @@ This is **not** evidence that the earth/environment model is "better." The two c
 entropy: biology is free-form scientific prose (high per-token uncertainty even for a good language model);
 this corpus is machine-generated from **a few dozen sentence templates** with slots for names, dates and
 numbers. A model can memorise the templates almost perfectly (that's most of the 900-step drop) and its
-remaining loss is dominated by the genuinely unpredictable parts — the actual numbers and place names, which
+remaining loss is dominated by the unpredictable parts — the actual numbers and place names, which
 still take a large fraction of the vocabulary's probability mass, but far less than modelling open-ended prose.
 **Compare loss/perplexity only within a domain, never across domains** (`docs/BIOLOGY_SMOKE_TEST.md` §9 makes the
 same point about bits-per-byte).

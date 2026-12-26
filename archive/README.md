@@ -24,5 +24,5 @@ inside it:
   intentionally kept outside git, see `data/README.md`.
 
 These were not pulled into this repo's `archive/` because doing so would import a large amount of unrelated,
-already-superseded material into what is meant to be a clean deliverable. If you want them cleaned up, that is a
-separate, explicit decision on the parent directory — flagging it here rather than acting on it.
+already-superseded material into what is meant to be a clean deliverable. Cleaning them up is a
+separate, explicit decision on the parent directory; they are left in place until then.

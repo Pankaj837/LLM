@@ -9,7 +9,7 @@ below is independently verified, not taken on the submitter's word.
 - **Strict load**: 0 missing / 0 unexpected keys against this repo's `base` preset, 51,665,920 params.
 - **Tokenizer works**: `final_vocab_51m.tok` is valid byte-level BPE; "The mitochondria are", "DNA replication
   begins when", "Natural selection acts on", "The greenhouse effect occurs when" all encode/decode exactly.
-- **Spectral (Marchenko–Pastur) test confirms genuine training**: ratios 2.1–3.7× the random-matrix edge.
+- **Spectral (Marchenko–Pastur) test shows trained weights (not random init)**: ratios 2.1–3.7× the random-matrix edge.
 - **Forward pass finite**, not degenerate.
 - This checkpoint (SHA-256 `60b3cb85d52e37dfa9f3f5776888a1b5f1aed7f3644c55f911d5acef5de1e06a`, not committed —
   618 MB, exceeds GitHub's 100 MB push limit) turns out to also be the team's shared base model: Om's Quant
@@ -36,13 +36,13 @@ below is independently verified, not taken on the submitter's word.
 
 | His point | Verified? | What the data actually shows |
 |---|---|---|
-| Increase to 5,000–10,000 steps; fix scheduler so decay doesn't hit the floor early | ✅ Done | `max_steps: 5000`, `resume: null` in the config; LR floors exactly at step 5000, not earlier |
-| `seq_len` too low vs `max_position_embeddings` | ✅ Done | `seq_len: 512` in this config (was 256) |
-| Enable bf16 + `torch.compile()`, target >2,000 tok/s (from ~540) | ✅ **Exceeded** | `dtype: bf16`, `compile: true`; measured throughput **~5,245 tok/s sustained** — 2.6× his target, ~9.7× the old baseline |
-| "Perplexity (127.45) verifies loss convergence" | ⚠️ **Doesn't match this file** | No step in this run has ppl 127.45. Closest is step 1400 (ppl 126.69) — an **interim** point. By step 5000 (this run's actual end) perplexity is **46.4**, far better. Either his comment was made on an earlier/partial view of this run, or on a different checkpoint — ask which, don't assume 127.45 is the final number. |
-| Duplicate print logs between steps 1010–1250 | ❓ **Can't verify from this file** | `metrics.jsonl` itself has no duplicate step entries in that range. If the duplication was in console/stdout output, that log wasn't included here — ask for it if it still matters. |
-| Run generation quality checks (T=0.7, top-p 0.9) at step 2,000 | ❌ Not included | No sample generations in either file submitted |
-| Acquire compiled C++ binary + 32k/64k vocab for parity testing | ❌ Separate, unrelated task | Not something this training run produces; still outstanding (see `docs/CPP_TOKENIZER_PARITY.md` for the 8k-vocab parity work already done — this asks for a *larger* vocabulary, not yet acquired) |
+| Increase to 5,000–10,000 steps; fix scheduler so decay doesn't hit the floor early | Done | `max_steps: 5000`, `resume: null` in the config; LR floors exactly at step 5000, not earlier |
+| `seq_len` too low vs `max_position_embeddings` | Done | `seq_len: 512` in this config (was 256) |
+| Enable bf16 + `torch.compile()`, target >2,000 tok/s (from ~540) | **Exceeded** | `dtype: bf16`, `compile: true`; measured throughput **~5,245 tok/s sustained** — 2.6× his target, ~9.7× the old baseline |
+| "Perplexity (127.45) verifies loss convergence" | **Does not match this file** | No step in this run has ppl 127.45. Closest is step 1400 (ppl 126.69) — an **interim** point. By step 5000 (this run's actual end) perplexity is **46.4**, far better. Either his comment was made on an earlier/partial view of this run, or on a different checkpoint — ask which, don't assume 127.45 is the final number. |
+| Duplicate print logs between steps 1010–1250 | **Can't verify from this file** | `metrics.jsonl` itself has no duplicate step entries in that range. If the duplication was in console/stdout output, that log wasn't included here — ask for it if it still matters. |
+| Run generation quality checks (T=0.7, top-p 0.9) at step 2,000 | Not included | No sample generations in either file submitted |
+| Acquire compiled C++ binary + 32k/64k vocab for parity testing | Separate, unrelated task | Not something this training run produces; still outstanding (see `docs/CPP_TOKENIZER_PARITY.md` for the 8k-vocab parity work already done — this asks for a *larger* vocabulary, not yet acquired) |
 
 ## Config as submitted
 

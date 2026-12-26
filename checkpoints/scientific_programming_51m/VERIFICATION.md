@@ -1,10 +1,10 @@
 # Independent verification of Aarav's Scientific Programming submission
 
 **Status: data and reports fully verified and internally consistent. Checkpoint weights themselves could NOT
-be independently strict-loaded or spectral-tested — see §Checkpoint gap. One finding needs the user's
-attention directly: an ownership discrepancy flagged by Aarav's own report (see §Attribution).**
+be independently strict-loaded or spectral-tested — see §Checkpoint gap. One finding needs a team
+decision: an ownership discrepancy flagged by Aarav's own report (see §Attribution).**
 
-## ✅ What checks out
+## What checks out
 
 - **`train.bin` / `val.bin` are valid** in this repo's exact format: correct `TOK1` magic, correct 36-byte
   header, `vocab_size=8193` / `eos_id=8192` matching the shared team vocabulary, exact size match for both
@@ -26,7 +26,7 @@ attention directly: an ownership discrepancy flagged by Aarav's own report (see 
 - **References commit `054d8ff`** (this repo's actual commit from earlier in this project) as the code version
   used — consistent, checkable provenance.
 
-## ⚠️ Checkpoint gap — could not independently verify the weights
+## Checkpoint gap — could not independently verify the weights
 
 `models/base/ckpt_best.pt`, `models/scientific_programming/{ckpt_best,ckpt_last}.pt` in the delivered ZIP are
 **Git LFS pointer files (134 bytes each), not the actual checkpoints** — this is a plain `git clone`/"Download
@@ -42,13 +42,12 @@ Quant fine-tune in `../quant_51m/` started from. Three independent people refere
 for the same shared base checkpoint is strong corroborating evidence, even without loading Aarav's own
 fine-tuned weights directly.
 
-## ⚠️ Attribution — raised by Aarav's own report, needs the user's decision
+## Attribution (raised in Aarav's report; team decision needed)
 
 Aarav's `REPORT.md` states directly: *"The collection-plan README allocates 2% of the wider corpus to this
 domain... That README lists **Pankaj** as owner, while the group chat lists **Aarav**; this repository
-preserves both source documents so the ownership discrepancy is visible."* This names the user. Not something
-to resolve on his behalf — flagging as-is for a decision on who owns the Scientific Programming domain going
-forward.
+preserves both source documents so the ownership discrepancy is visible."* That README lists me as owner; I have left both
+documents as they are, for the team to decide who owns the Scientific Programming domain going forward.
 
 ## Not committed
 `train.bin` (41 MB), `val.bin` (2.2 MB), `vocab.tok` (113 KB, identical to the team's shared vocabulary — not

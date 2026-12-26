@@ -1,6 +1,6 @@
 # A100 session runbook (slot: Sat 31 Oct 10:00 -> Sun 1 Nov 08:00, 22 hours)
 
-Written by Pankaj's assistant on 31 Oct (02:30). Everything marked *estimate* is a guess to be replaced by the measurement the session makes in its first minutes; everything marked *checked* was run on the actual files.
+Prepared on 31 Oct (02:30), before the session. Everything marked *estimate* is a guess to be replaced by the measurement the session makes in its first minutes; everything marked *checked* was run on the actual files.
 
 ## 0. What is known and what is not
 - **Confirmed on the machine (31 Oct, Prabanjan's preflight output): `1 x NVIDIA A100-SXM4-40GB MIG 3g.20gb, 21 GB, bf16 supported`.** It is a 3/7 slice of an A100, shared with other tenants (speed varied between 41k and 15k tokens/s). A 20 GB device **cannot run the 1.5B smoke test** (about 60 GB on the H100 run), so the 1.5B benchmark, smoke test and resume gates of Raju's readiness plan cannot be met on it; they need a full GPU.

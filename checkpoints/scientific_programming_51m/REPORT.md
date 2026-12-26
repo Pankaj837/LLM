@@ -41,6 +41,5 @@ The loss improvement is substantial, but sampled outputs still show repetition a
 ## Remaining limitations
 
 - The 33.4M-token target is an estimate based on the wider corpus allocation, not a fixed acceptance threshold. Current data reaches 67.8% of that estimate. SQL, MATLAB, Bash, and LaTeX yields remain far below their provisional language allocations.
-- Per the user's direction, no additional data sources were added after the final 22-repository corpus was built.
+- As agreed with Pankaj, no additional data sources were added after the final 22-repository corpus was built.
 - Generated sample quality needs human review and further training before claiming strong code-generation behavior.
-- The group handoff message has not been sent; this report and the checkpoints are ready to share.

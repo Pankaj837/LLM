@@ -37,7 +37,7 @@
 | | |
 |---|---|
 | Content (from records) | Engineering problems with a reasoning trace (`<think>`) and an answer, one document per problem; found on 28 Oct in the first 20 MB |
-| Method (from records) | rebuilt on 31 Oct (tag `scale-run-rc9`) from `engineering_reasoning_corpus_old.txt` (3,114,429,124 bytes) with document separator line `<|endoftext|>` (`"eot": true`) and exact de-duplication; the first build cut a document at every blank line (221,904 "documents" of 26 tokens) and was replaced |
+| Method (from records) | rebuilt on 31 Oct (tag `scale-run-rc9`) from `engineering_reasoning_corpus_old.txt` (3,114,429,124 bytes) with document separator line `<\|endoftext\|>` (`"eot": true`) and exact de-duplication; the first build cut a document at every blank line (221,904 "documents" of 26 tokens) and was replaced |
 | Size (from records) | train 805.0M tokens, validation about 4.1M, 259,525 whole documents, mean 3,102 tokens; `check_bins` PASS; 0% duplicates in a sample of 3,000 documents; manifest at commit `f541cad` |
 | Source and licence | **not recorded anywhere in the repository.** Prabanjan has to state the source dataset and its licence before the card is complete |
 | Token allocation | Raju's 30B table: 2.4B. Held 805M = 3.0 passes at 30B (within the 4-pass limit). It was not part of the 100M run; the 100M model's loss on it is 3.339 (read) |

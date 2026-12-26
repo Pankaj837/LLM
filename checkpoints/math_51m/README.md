@@ -1,4 +1,4 @@
-# Math 51M run — verified, checkpoint genuinely trained
+# Math 51M run — verified, checkpoint trained (not random init)
 
 **Status: checkpoint, vocabulary, and data all independently verified. Trained by Ravikant (confirmed 2026-10-10).**
 
@@ -7,7 +7,7 @@
 hash in §Hashes), bundled as `math_model_51m.zip` inside a larger delivery alongside Engineering and a second
 Chemistry submission.
 
-## ✅ What checks out
+## What checks out
 
 - **Checkpoint strict-loads cleanly** into this repo's `TransformerModel`: 0 missing / 0 unexpected keys,
   51,542,400 params, matching the `base` preset exactly.
@@ -15,13 +15,13 @@ Chemistry submission.
   a `SPECIALS` section ending in `<|endoftext|>`). All 5 of `eval.json`'s prompts encode and decode exactly
   (byte-for-byte round-trip) — this tokenizer works, unlike the original Chemistry submission's.
 - **Checkpoint's own recorded `vocab_sha256` matches the delivered `vocab.tok` exactly.**
-- **Spectral (Marchenko–Pastur) test confirms genuine training**: top singular value is 2.4–2.7× the
+- **Spectral (Marchenko–Pastur) test shows trained weights**: top singular value is 2.4–2.7× the
   random-matrix edge on three independent layers.
 - **`metrics.jsonl` is clean**: 500 lines, steps 10→5000, monotonic, no NaN/Inf. The checkpoint's internal
   `train_loss` (2.3791) and `val_loss` (1.7872) at step 5000 match `metrics.jsonl`'s last line **exactly**.
 - **Forward pass finite**, not degenerate.
 
-## ⚠️ One number that doesn't match — explained, not a red flag
+## One number that doesn't match — explained, not a red flag
 
 `eval.json` reports `val.loss: 2.7424`, but the checkpoint's own training-time val_loss at step 5000 is
 **1.7872** — a large-looking gap. The training loop's periodic val check is not a random sample: it reads

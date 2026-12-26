@@ -1,7 +1,7 @@
 # Physics 51M run (shared by Prabanjan) — verified, best submission so far
 
 **Status: this is the most trustworthy training submission received to date. Checkpoint, vocabulary, and dataset
-all independently verified as internally consistent and genuinely trained. One open question before this can be
+all independently verified as internally consistent, with trained (not random-init) weights. One open question before this can be
 merged in: no one on the current team roster is assigned "Physics" — see §Open question below.**
 
 ## What was received
@@ -12,14 +12,14 @@ README) are committed here — `Physics_vocab.tok` (116 KB), `train.bin` (453 MB
 and `ckpt_best.pt` (592 MB each) are not, both because of GitHub's 100 MB push limit and because they don't need
 to be in git to be verified. Hashes are recorded in §Hashes for traceability.
 
-## ✅ Everything checked out
+## Everything checked out
 
 - **The bundled code is our repo's actual code.** `model.py`, `data.py`, `tokenizer.py`, `checkpoint.py`, `gqa.py`,
   `rope.py`, `model_config.py`, and `pipeline.py` are all **byte-identical** to this repository's copies. The only
   difference is `train.py`, which adds `torch.compile` support (a `--compile` flag) that our canonical `train.py`
   doesn't have — a reasonable Colab speed optimization, not a correctness change, and it doesn't touch the model
   architecture. This means the checkpoint really was produced by (a superset of) our own training code.
-- **`Physics_vocab.tok` is a genuine byte-level BPE vocabulary in this repo's own format** — correct header
+- **`Physics_vocab.tok` is a real byte-level BPE vocabulary in this repo's own format** — correct header
   (`# tiktoken-style-vocab / V1 / 8192`), all single bytes present, a `SPECIALS` section whose one entry decodes
   to `<|endoftext|>` (this repo's own EOS convention). Loaded directly with `llm.tokenizer.BPETokenizer.from_file`
   and used to encode all 6 of the physics prompts in the eval script — every one round-trips exactly
@@ -32,7 +32,7 @@ to be in git to be verified. Hashes are recorded in §Hashes for traceability.
 - **The checkpoint loads strictly into this repo's own `TransformerModel`**: 0 missing keys, 0 unexpected keys,
   against the exact `base` preset config declared in `train_config.json`. Forward pass on random ids produces
   finite logits (std ≈ 2.42, not degenerate).
-- **Spectral (Marchenko–Pastur) test confirms genuinely trained weights**, same method used on every other
+- **Spectral (Marchenko–Pastur) test shows trained weights**, same method used on every other
   submission: top singular value is **2.5–3.6×** the random-matrix edge on three independent layers
   (`layers.0.attn.q_proj.weight`, `layers.5.ffn.W_gate.weight`, `layers.10.ffn.W_down.weight`) — a random/untrained
   matrix would sit at ≈1.0×.
@@ -51,7 +51,7 @@ to be in git to be verified. Hashes are recorded in §Hashes for traceability.
   signature of a Colab disconnect around step ~3430, resumed from the last save point (step 3000, `save_interval:
   500`) — not a data-integrity problem.
 
-## ⚠️ Open question — not a verification failure, but needs an answer before this is merged in
+## Open question — not a verification failure, but needs an answer before this is merged in
 
 **No one on the current team roster (`docs/HANDOFF_GPU.md`) is assigned "Physics."** The roster has Ravikant on
 Astronomy & Space / Chemistry, Prabanjan on Biology / Earth & Science, Om on Quant, Afnan on Engineering &

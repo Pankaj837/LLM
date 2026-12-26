@@ -1,4 +1,4 @@
-"""GPU handoff tests -- skipped unless CUDA is present.  NOT run during the review (no GPU available);
+"""GPU handoff tests -- skipped unless CUDA is present.  Not run in CI because they need a GPU;
 they exist so GPU testing starts from executable checks instead of prose.
 
     python -m pytest tests/test_gpu_handoff.py -q -s          # -s shows the throughput report

@@ -1,6 +1,6 @@
 # Chemistry 51M run (submitted by Ravikant) — checkpoint is real; DO NOT rely on this yet
 
-**Status: the model weights are genuinely trained. Several other parts of this submission do not hold up under
+**Status: the model weights are trained (not random init). Several other parts of this submission do not hold up under
 verification and need answers before this can be trusted or used. Details below, all independently checked —
 none of this is taken on the submission's word.**
 
@@ -9,9 +9,9 @@ none of this is taken on the submission's word.**
 `ckpt_last.pt` separately. Files here: the four small ones. `vocab.tok`, `cleaned.txt` (1.9 GB) and `ckpt_last.pt`
 (618 MB) are **not** committed — see §6 for why, and their hashes are recorded there for traceability.
 
-## ✅ What checks out
+## What checks out
 
-- **The checkpoint is genuinely trained**, not random init: loads with 0 missing/0 unexpected keys against this
+- **The checkpoint is trained**, not random init: loads with 0 missing/0 unexpected keys against this
   repo's own `base` config (51,542,400 params, exact match); forward pass on random ids produces finite output;
   singular-value spectral test on three weight matrices gives ratios of **2.1–2.8×** the random-matrix edge
   (a random/untrained matrix would be ≈1.0×, as the original delivered `pretrain_model.pt` was — F-01). This
@@ -22,10 +22,10 @@ none of this is taken on the submission's word.**
 - **The checkpoint's own recorded vocabulary hash matches the delivered `vocab.tok` exactly**
   (`028de116…7d6101` both sides) — so at minimum, the vocabulary file sent is the one actually used at training
   time, not a mismatched or stale one.
-- **`cleaned.txt` looks like genuine chemistry text** (1.9 GB, tagged `chempile-education|config=LibreText_Chemistry`,
+- **`cleaned.txt` looks like real chemistry text** (1.9 GB, tagged `chempile-education|config=LibreText_Chemistry`,
   real prose on inspection).
 
-## ❌ What does not check out
+## What does not check out
 
 ### 1. `vocab.tok` is not a byte-level BPE vocabulary — it's WordPiece, and this repo's tokenizer cannot use it
 Decoding the file (it parses as valid `.tok` *syntax*, which is why nothing rejected it outright):
@@ -43,7 +43,7 @@ Decoding the file (it parses as valid `.tok` *syntax*, which is why nothing reje
   None of `eval.json`'s three prompts can be encoded by this repo's tokenizer with this vocabulary.
 
 **This means:** whatever pipeline actually trained this model and produced `eval.json`'s samples was *not*
-`src/llm/tokenizer.py`, and isn't `native/tokenizer/` either (that one is genuine byte-level BPE, verified in
+`src/llm/tokenizer.py`, and isn't `native/tokenizer/` either (that one is real byte-level BPE, verified in
 `docs/CPP_TOKENIZER_PARITY.md`). It was very likely a Hugging Face `BertTokenizer`/WordPiece pipeline. The `.tok`
 file we received is a repackaging of that vocabulary into this project's file *syntax*, not a working tokenizer
 for this project's *code*. **We cannot currently encode new prompts or decode this model's output ourselves.**
@@ -89,7 +89,7 @@ this model's quality.
 
 ## What this means
 
-The **training run itself** (metrics, checkpoint weights, architecture) looks genuine and healthy. But the
+The **training run itself** (metrics, checkpoint weights, architecture) looks real and healthy. But the
 **tokenizer is unusable**, one **evaluation number doesn't reconcile** with the checkpoint's own log, and the
 **benchmark report doesn't match what this model or codebase can produce**. This submission cannot be used or
 trusted as-is — not because the person didn't train something real, but because several of the artifacts around

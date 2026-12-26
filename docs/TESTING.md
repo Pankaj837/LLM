@@ -19,7 +19,7 @@
 6. **GPU handoff** (`test_gpu_handoff.py`, opt-in, needs CUDA) — see `docs/HANDOFF_GPU.md`.
 7. **C++ parity** (`test_cpp_parity.py`, opt-in via `TOK_CLI`/`TOK_VOCAB`) — **verified**: the team's C++ source
    (`native/tokenizer/`) is now in this repo and has been built and run for real. Full results and how to
-   reproduce: `docs/CPP_TOKENIZER_PARITY.md`. Still opt-in in CI because it needs a locally-built `encode_cli`.
+   reproduce: `docs/CPP_TOKENIZER_PARITY.md`. Outside CI it is opt-in, since it needs a built `encode_cli`; CI builds one with cmake and runs it.
 8. **Release gate** (`test_checkpoint.py -k trained`, opt-in via `LLM_CKPT`) — fails on a checkpoint that looks
    like random initialisation. Verified to **pass** on our trained biology checkpoint and to **fail** on the
    delivered `pretrain_model.pt`.

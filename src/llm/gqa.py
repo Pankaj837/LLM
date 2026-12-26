@@ -162,7 +162,7 @@ class GroupedQueryAttention(nn.Module):
         if rope is not None and hasattr(rope, "attention_temperature"):
             self.attn_temperature = rope.attention_temperature()
 
-        # Projections (no bias as requested)
+        # Projections (no bias)
         self.q_proj = nn.Linear(d_model, n_heads * head_dim, bias=False)
         self.k_proj = nn.Linear(d_model, n_kv_heads * head_dim, bias=False)
         self.v_proj = nn.Linear(d_model, n_kv_heads * head_dim, bias=False)

@@ -7,7 +7,7 @@
     "torch": "2.14.1+cpu",
     "cuda": null,
     "gpu": null,
-    "host": "LAPTOP-UB9RS7SQ",
+    "host": "<redacted>",
     "platform": "Windows-11-10.0.26300-SP0"
   },
   "tokenizer_sha256": "10b3c5aecf6b81746bf86f8c18f8c576bf716a3620e7632e8fc2684006b51cdc",

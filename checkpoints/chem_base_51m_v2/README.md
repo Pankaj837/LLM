@@ -11,9 +11,9 @@ verifies cleanly. See `../chem_base_51m/README.md` for the original findings thi
 | Tokenizer test | `KeyError: b' '` on every prompt | All 3 eval prompts encode/decode exactly |
 | `report.pdf`'s 1200-item QA benchmark | Present, unexplained, implausible for this model | Not included this time — no unsupported claims |
 
-## ✅ What checks out
+## What checks out
 
-- **Checkpoint strict-loads cleanly**: 0 missing / 0 unexpected keys, `base` preset, genuinely trained
+- **Checkpoint strict-loads cleanly**: 0 missing / 0 unexpected keys, `base` preset, trained (not random init)
   (spectral test ratios 1.8–2.7× the random-matrix edge).
 - **`vocab.tok` is now correct byte-level BPE** in this repo's exact format. Prompts tested: "The reaction
   between an acid and a base", "In organic chemistry, the Lewis structure", "The first law of thermodynamics

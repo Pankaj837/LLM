@@ -19,7 +19,7 @@ verifies cleanly. See `../chem_base_51m/README.md` for the original findings thi
   between an acid and a base", "In organic chemistry, the Lewis structure", "The first law of thermodynamics
   states that" — all round-trip exactly.
 - **Checkpoint's own recorded `vocab_sha256` matches the delivered `vocab.tok` exactly.**
-- **`metrics.jsonl` is clean** (500 lines, monotonic, no NaN/Inf). Checkpoint's internal `train_loss`
+- **`metrics.jsonl` is clean** (500 lines, steps in order, no NaN/Inf). Checkpoint's internal `train_loss`
   (1.1799) matches `metrics.jsonl`'s last line exactly; `val_loss` differs (2.9615 internal vs. 3.2979
   in the log's last check). The trainer of the time stored the *best* validation loss in `ckpt_last.pt`, and
   2.9615 is the logged value at step 2,250. After that step the validation loss rises at every check while the

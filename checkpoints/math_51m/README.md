@@ -17,7 +17,7 @@ Chemistry submission.
 - **Checkpoint's own recorded `vocab_sha256` matches the delivered `vocab.tok` exactly.**
 - **Spectral (Marchenko–Pastur) test shows trained weights**: top singular value is 2.4–2.7× the
   random-matrix edge on three independent layers.
-- **`metrics.jsonl` is clean**: 500 lines, steps 10→5000, monotonic, no NaN/Inf. The checkpoint's internal
+- **`metrics.jsonl` is clean**: 500 lines, steps 10→5000 in order, no NaN/Inf. The checkpoint's internal
   `train_loss` (2.3791) and `val_loss` (1.7872) at step 5000 match `metrics.jsonl`'s last line **exactly**.
 - **Forward pass finite**, not degenerate.
 

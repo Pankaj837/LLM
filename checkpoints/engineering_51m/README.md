@@ -15,7 +15,7 @@ hash in §Hashes), bundled as `engineering_model_51m.zip` alongside Math and a s
   be analyzed as", "Theorem: The neural network architecture satisfies") round-trip exactly.
 - **Checkpoint's own recorded `vocab_sha256` matches the delivered `vocab.tok` exactly.**
 - **Spectral test shows trained weights**: ratios 2.4–3.0× the random-matrix edge.
-- **`metrics.jsonl` is clean** (500 lines, monotonic, no NaN/Inf), and its last line
+- **`metrics.jsonl` is clean** (500 lines, steps in order, no NaN/Inf), and its last line
   (`train_loss: 2.7037, val_loss: 3.3616` at step 5000) matches the checkpoint's own internal meta **exactly**.
 - **Forward pass finite.**
 

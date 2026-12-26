@@ -113,7 +113,7 @@ def main(argv=None) -> int:
     ap.add_argument("--min-chars", type=int, default=100, help="minimum abstract length to keep a citation")
     ap.add_argument("--all-languages", action="store_true")
     ap.add_argument("--limit", type=int, default=0, help="only the first N files (quick check)")
-    ap.add_argument("--limit-docs", type=int, default=0, help="stop each file after N documents (quick check)")
+    ap.add_argument("--limit-docs", type=int, default=0, help="stop each file after N documents (quick check; use a separate --out, or tokenize_parquet reads both)")
     a = ap.parse_args(argv)
 
     if a.source.lower().endswith(".zip"):

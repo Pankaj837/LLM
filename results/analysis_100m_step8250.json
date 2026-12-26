@@ -1,5 +1,5 @@
 {
- "checkpoint": "/Users/namit/Downloads/pranag-ai/aikosh_download/aikosh/ckpt_best.pt",
+ "checkpoint": "ckpt_best.pt",
  "device": "mps",
  "seq_len": 2048,
  "loss": {

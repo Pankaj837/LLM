@@ -19,7 +19,7 @@ this repository. Every *Resolved* item has a test that fails without the fix (ch
 | F-10 | Medium | C6 | no warning past the configured context | `UserWarning` | Resolved |
 | F-11 | Medium | C1 | nonsensical scale factors / odd `head_dim` accepted | `ValueError`s (not `assert`) | Resolved |
 | F-12 | Critical | C8 | wrong path silently gave random weights / a byte tokenizer; lenient loading; no vocabulary↔embedding check | fail loudly, `strict=True`, vocabulary sha256 + size checks | Resolved |
-| F-13 | High | C5/C8 | user text `<|endoftext|>` became the real EOS token | `allowed_special=set()` for prompts and documents | Resolved |
+| F-13 | High | C5/C8 | user text `<\|endoftext\|>` became the real EOS token | `allowed_special=set()` for prompts and documents | Resolved |
 | F-14 | Critical | C9/C2 | LM had no hidden-state API; reward model could not attach | `return_hidden`, `LMBackboneAdapter` | Resolved |
 | F-15 | Critical | C2/C9 | `(B,T)` padding mask crashed the LM | normalised to a 4-D bool mask | Resolved |
 | F-16 | Medium | C9 | all-padding row silently pooled position −1 | `ValueError` | Resolved |

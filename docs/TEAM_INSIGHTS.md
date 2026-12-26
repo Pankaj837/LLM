@@ -21,7 +21,7 @@ per component, what was kept as delivered, what was changed, and what is still t
 | `RopeCache` key includes θ | stale tables for the same length with a different θ |
 | Weight init N(0, 0.02) | initial loss 573 vs 9 with the tied head |
 | Pipeline / loader fail loudly | a typo silently produced a random model and a byte tokenizer |
-| Prompts and documents cannot inject `<|endoftext|>` | user text became a control token |
+| Prompts and documents cannot inject `<\|endoftext\|>` | user text became a control token |
 | Self-describing checkpoints | the delivered file could not be verified or reproduced; it was random weights under a “pretrain” name |
 | One tokenizer | two copies had diverged |
 | Host-sync removal in the decode path | every layer synchronised with the host every step |

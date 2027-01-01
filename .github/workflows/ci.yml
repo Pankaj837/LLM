@@ -51,7 +51,7 @@ jobs:
           python-version: "3.12"
       - run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install numpy pytest
+          pip install numpy pytest scipy
       - run: python scripts/mutation_check.py
 
   # GPU job: enable on a self-hosted runner labelled "gpu" once one exists.

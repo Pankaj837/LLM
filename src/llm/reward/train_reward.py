@@ -37,7 +37,8 @@ def encode_pair(tok: BPETokenizer, prompt: str, response: str, max_len: int):
     example needs a consistent terminator to pool from. Without it the pooled
     vector comes from whatever word happened to end the response.
     """
-    ids = tok.encode(prompt) + [tok.eos_id] + tok.encode(response) + [tok.eos_id]
+    # allowed_special=set(): a "<|endoftext|>" written inside the data stays text and cannot end the example early
+    ids = tok.encode(prompt, allowed_special=set()) + [tok.eos_id] + tok.encode(response, allowed_special=set()) + [tok.eos_id]
     if len(ids) > max_len:
         # Truncate from the left: the response end is what we pool from, so it
         # is the part we cannot afford to lose.

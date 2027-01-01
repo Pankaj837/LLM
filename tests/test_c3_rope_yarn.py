@@ -101,3 +101,28 @@ def test_cache_is_consistent_across_growth():
     r.build_cache(4096, torch.device("cpu"), torch.float32)
     after, _ = r.build_cache(100, torch.device("cpu"), torch.float32)
     assert torch.allclose(before, after)
+
+
+def test_attention_uses_the_yarn_temperature():
+    """Multiplying the scores by t must equal scaling the queries by t (RoPE is linear), and t must not be 1."""
+    import copy
+
+    from llm.model import TransformerModel
+
+    cfg = ModelConfig(vocab_size=101, hidden_dim=64, num_layers=1, num_query_heads=4, num_kv_heads=2, head_dim=16,
+                      intermediate_dim=96, max_position_embeddings=128, yarn_original_max_position=32, yarn_scale_factor=4.0)
+    torch.manual_seed(0)
+    model = TransformerModel(cfg).eval()
+    attn = model.layers[0].attn
+    t = attn.attn_temperature
+    assert t == pytest.approx((0.1 * math.log(4.0) + 1) ** 2)
+    h, pos = torch.randn(1, 10, 64), torch.arange(10)[None]
+    cos_sin = model.rope.get_cos_sin(pos, h.dtype, 10)
+    without = copy.deepcopy(attn)
+    without.attn_temperature = 1.0
+    scaled_queries = copy.deepcopy(without)
+    with torch.no_grad():
+        scaled_queries.q_proj.weight.mul_(t)
+        out = attn(h, pos, rope_cos_sin=cos_sin)
+        torch.testing.assert_close(out, scaled_queries(h, pos, rope_cos_sin=cos_sin))
+        assert not torch.allclose(out, without(h, pos, rope_cos_sin=cos_sin), atol=1e-4)

@@ -96,15 +96,15 @@ class EvalIndex:
 
     def __init__(self, items: Sequence[Dict[str, Any]], tok: BPETokenizer, n: int = 13, min_n: int = 8,
                  threshold: float = 0.2, min_hits: int = 2, min_matched: int = 10):
-        from check_leakage import ngram_hashes
+        from check_leakage import in_text_ids, ngram_hashes
         self._hash = ngram_hashes
         self.threshold, self.min_hits, self.min_matched = threshold, min_hits, min_matched
         self.tables: Dict[int, Dict[int, List[str]]] = {}
         self.size: Dict[str, int] = {}
         for it in items:
-            ids = encode_plain(tok, it["question"])
+            ids = in_text_ids(tok, it["question"])
             k = min(n, len(ids))
-            if k < min_n:
+            if len(encode_plain(tok, it["question"])) < min_n or k == 0:  # judged on the whole question, as before
                 continue
             hs = np.unique(ngram_hashes(ids, k))
             self.size[it["id"]] = len(hs)

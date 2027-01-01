@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+### Fixed (1 Jan 2027, evaluation and data split)
+- **The benchmark's "above chance" ignored a length bias.** acc_norm divides by each option's length, and always choosing the longest option scores 27.6% of the multiple-choice questions against the model's 28.7%. `scripts/eval_science.py` now reports that baseline and raw acc per question type, and counts a group as above chance only if its interval is above both chance and the longest option. Corrections in `docs/A100_RUN_RESULT_2026-11-01.md` and `docs/EVAL_REPRODUCTION_2026-11-04.md`.
+- **`scripts/tokenize_parquet.py` split train and validation on `doc_id`,** so copies of a document with different ids could land on both sides. It now splits on the text hash (`RULE_VERSION` 5, so finished jobs are recomputed).
+- `scripts/check_leakage.py` and the SFT decontamination could never match a window that contains a question's first word, because alone it has no leading space. They now hash only the tokens that are the same inside a document.
+- Reward model: text such as `<|endoftext|>` inside the data became a control token; it is now ordinary text.
+- SFT forgetting check: it read only the start of merged domain files; it now spreads its windows over the file, as training does.
+- CI mutation job installs scipy, so the synthetic-physics tests no longer skip there.
+- New tests for each, and for three checks that no test reached: attention uses the YaRN temperature, SFT validation divides by response tokens only, and the LoRA scale is alpha / r.
+
 ### Fixed (26 Dec 2026, docs)
 - Math, Engineering and Chemistry-v2 checkpoint READMEs and F-32: the training-time validation check read the first 20 batches of `val.bin` in file order (163,840 tokens; 327,680 for Chemistry-v2), not 20 random batches of a few thousand tokens, so its gap to `eval.json` comes from which text it reads, not from sampling noise. Chemistry-v2's internal 2.9615 is the best check (step 2,250); that run overfits after it and the delivered checkpoint is the last step.
 - `docs/EVAL_REPRODUCTION_2026-11-04.md` and `scripts/compare_eval.py`: the reference JSON was removed in `049d728`; both now show how to restore it from history.

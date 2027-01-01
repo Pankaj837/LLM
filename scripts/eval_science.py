@@ -170,7 +170,8 @@ def score_mcq(model, tok, item, device, max_len) -> dict:
     return {"logprobs": [round(v, 4) for v in lps], "pick": pick, "pick_norm": pick_norm,
             "correct": pick == item["answer"], "correct_norm": pick_norm == item["answer"],
             "error": "correct" if pick_norm == item["answer"] else (types[pick_norm] if types else "wrong_choice"),
-            "chance": 1.0 / len(item["choices"])}
+            "chance": 1.0 / len(item["choices"]),
+            "longest": int(max(range(len(item["choices"])), key=lambda i: len(item["choices"][i])))}
 
 
 @torch.no_grad()
@@ -185,7 +186,7 @@ def score_numeric(model, tok, item, shots, device, max_len, new_tokens) -> dict:
     tol = float(item.get("tolerance", 0.0))
     ok = numeric_correct(pred, float(item["answer"]), tol)
     return {"output": text.split("\n\nQuestion:")[0][:600], "pred": pred, "correct": ok, "correct_norm": ok,
-            "error": numeric_error(pred, float(item["answer"]), tol, out), "chance": 0.0}
+            "error": numeric_error(pred, float(item["answer"]), tol, out), "chance": 0.0, "longest": None}
 
 
 # ------------------------------------------------------------------ report
@@ -208,8 +209,12 @@ def summarise(records: list, key) -> dict:
         k = sum(r["correct_norm"] for r in rs)
         lo, hi = wilson(k, len(rs))
         chance = sum(r["chance"] for r in rs) / len(rs)
+        # acc_norm divides by the length of each choice, so it can gain from a preference for long options alone:
+        # count as above chance only what also beats always picking the longest option.
+        longest = sum(r.get("longest") is not None and r["longest"] == r["answer"] for r in rs) / len(rs)
         out[g] = {"n": len(rs), "acc_norm": k / len(rs), "acc": sum(r["correct"] for r in rs) / len(rs),
-                  "ci95": [lo, hi], "chance": chance, "above_chance": lo > chance}
+                  "ci95": [lo, hi], "chance": chance, "longest_option": longest,
+                  "above_chance": lo > max(chance, longest)}
     return out
 
 
@@ -220,12 +225,17 @@ def write_report(res: dict, path: str) -> None:
          f"- question set: {res['eval_set']['items']} items, manifest {'matches' if not res['eval_set']['modified'] else 'DIFFERS: ' + ', '.join(res['eval_set']['modified'])}",
          f"- excluded for train-data overlap: {len(res['excluded'])}",
          f"- overall acc_norm {s['overall']['acc_norm']:.1%} (chance {s['overall']['chance']:.1%}, 95% CI {s['overall']['ci95'][0]:.1%}–{s['overall']['ci95'][1]:.1%})",
+         *[f"- {g}: acc_norm {v['acc_norm']:.1%} (95% CI {v['ci95'][0]:.1%}–{v['ci95'][1]:.1%}), acc {v['acc']:.1%}, "
+           f"chance {v['chance']:.1%}, always the longest option {v['longest_option']:.1%}" for g, v in s["type"].items()],
          f"- time {res['seconds']:.0f} s on {res['device']}", "",
          "Scores are acc_norm for multiple choice (log-likelihood per character) and exact-within-tolerance for numeric answers. "
-         "'above chance' means the lower end of the 95% interval is above the chance level.", "",
-         "## By domain", "", "| domain | n | accuracy | 95% CI | chance | above chance |", "|---|---|---|---|---|---|"]
+         "'above chance' means the lower end of the 95% interval is above both the chance level and the score of always "
+         "choosing the longest option. The groups are many, so a few will pass by luck.", "",
+         "## By domain", "", "| domain | n | accuracy | 95% CI | chance | longest option | above chance |",
+         "|---|---|---|---|---|---|---|"]
     for g, v in s["domain"].items():
-        L.append(f"| {g} | {v['n']} | {v['acc_norm']:.1%} | {v['ci95'][0]:.1%}–{v['ci95'][1]:.1%} | {v['chance']:.1%} | {'yes' if v['above_chance'] else 'no'} |")
+        L.append(f"| {g} | {v['n']} | {v['acc_norm']:.1%} | {v['ci95'][0]:.1%}–{v['ci95'][1]:.1%} | {v['chance']:.1%} | "
+                 f"{v['longest_option']:.1%} | {'yes' if v['above_chance'] else 'no'} |")
     L += ["", "## By domain and level", "", "| domain | " + " | ".join(LEVELS) + " |", "|---|" + "---|" * len(LEVELS)]
     for d in s["domain"]:
         cells = []

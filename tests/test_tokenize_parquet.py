@@ -204,3 +204,13 @@ def test_a_failed_merge_leaves_the_existing_output_alone(setup):
     with pytest.raises(FileNotFoundError):
         tp.merge_bins([str(tmp / "m" / "missing.train.bin")], str(out), 300, 299, 0)
     assert out.read_bytes() == before and not Path(str(out) + ".tmp").exists()
+
+
+def test_copies_with_different_ids_stay_on_one_side(tmp_path, setup):
+    _, vocab, _ = setup
+    text = "The same paragraph reached the corpus twice under different identifiers, from two sources."
+    shard = tmp_path / "copies.parquet"
+    pq.write_table(pa.table({"doc_id": [f"id{i}" for i in range(40)], "domain": ["bio"] * 40, "text": [text] * 40,
+                             "char_count": [len(text)] * 40}), shard)
+    st = tp.process_file(_job(shard, tmp_path / "cp", vocab, val_frac=0.5, dedup=False))
+    assert 0 in (st["train_tokens"], st["val_tokens"])  # all 40 copies on the same side

@@ -49,13 +49,29 @@ def ngram_hashes(ids, n: int) -> np.ndarray:
     return h
 
 
+def in_text_ids(tok, text: str) -> list:
+    """Tokens of ``text`` that stay the same when it appears inside a document.
+
+    Alone, the first word has no leading space, so it tokenizes differently from the same word after ". " in a
+    training file, and any window that contains it could never match. Leading tokens are dropped until the rest equals
+    the end of the tokens of ``" " + text``.
+    """
+    alone, inside = tok.encode(text, allowed_special=set()), tok.encode(" " + text, allowed_special=set())
+    for i in range(len(alone) + 1):
+        rest = alone[i:]
+        if not rest or inside[len(inside) - len(rest):] == rest:
+            return rest
+    return []
+
+
 def question_ngrams(items, tok, n: int, min_n: int) -> dict:
     """id -> (window length, array of its n-gram hashes); None for questions shorter than min_n tokens."""
     out = {}
     for it in items:
-        ids = tok.encode(it["question"], allowed_special=set())
-        k = min(n, len(ids))
-        out[it["id"]] = None if k < min_n else (k, np.unique(ngram_hashes(ids, k)))
+        ids = in_text_ids(tok, it["question"])
+        k = min(n, len(ids))  # "too short" is judged on the whole question, as before
+        short = len(tok.encode(it["question"], allowed_special=set())) < min_n or k == 0
+        out[it["id"]] = None if short else (k, np.unique(ngram_hashes(ids, k)))
     return out
 
 

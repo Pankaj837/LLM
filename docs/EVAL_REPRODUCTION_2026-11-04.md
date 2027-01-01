@@ -10,7 +10,7 @@ I ran Namit's `scripts/eval_science.py` (on branch `namit/science-eval`; it is n
 | Checkpoint SHA-256 | `54252dfe...867050`, equal to the one in his `results/inputs_sha256.txt` |
 | Tokenizer SHA-256 | `10b3c5ae...b51cdc`, the frozen one |
 | Question set | 3,544 scored items (version 2.1; 75 more excluded for overlap with training data), manifest matches |
-| Overall acc_norm | 26.95% in both runs (difference 0.00 points); 95% range 25.5% to 28.4%, chance 24.8% |
+| Overall acc_norm | 26.95% in both runs (difference 0.00 points); 95% range 25.5% to 28.4%, chance 24.8% (see the note below) |
 | Items whose correctness changed | **0 of 3,544** |
 | Multiple-choice picks changed | 0; log-probability difference median 0.0001, max 0.0007 |
 | Every domain | identical (table in the comparison output) |
@@ -38,3 +38,9 @@ Namit's `scripts/reproduce_analysis.sh` rebuilds the full analysis and report fr
 ## Not covered
 - Only `ckpt_best.pt` was re-run; `ckpt_last.pt` (step 8,200) and the other analysis scripts (`analyze_checkpoint.py`, `check_leakage.py`, `check_val_overlap.py`) were not.
 - Sampled decoding is not part of this score (the benchmark is greedy and likelihood-based), so repetition under sampling still needs the separate probe script.
+
+## Note (1 Jan 2027): what 26.9% shows
+
+The reproduction is exact, but the score is not evidence of knowledge. Always choosing the longest option gets 27.6% of the
+3,319 multiple-choice questions right, against acc_norm's 28.7% (95% CI 27.1% to 30.2%); the raw log-probability score is
+25.8% against 26.5% chance. See the correction in `docs/A100_RUN_RESULT_2026-11-01.md`.

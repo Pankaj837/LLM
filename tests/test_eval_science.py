@@ -211,3 +211,38 @@ def test_leakage_finds_a_copied_question_across_chunk_edges(tmp_path, tok):
     assert res["items"]["q-stock"]["status"] == "partial" and res["items"]["q-stock"]["matched"] == 1
     assert res["flagged_ids"] == ["q-leak"]
     assert "steel rod" in Path(str(out) + ".md").read_text()
+
+
+def test_acc_norm_divides_by_length():
+    long_choice, short_choice = "a" * 12, "bb"
+    lps = {long_choice: -6.0, short_choice: -3.0}  # per character: -0.5 and -1.5
+    item = {"question": "q", "choices": [long_choice, short_choice], "answer": 1}
+    real = es.choice_logprobs
+    es.choice_logprobs = lambda model, tok, ctx, choices, device, max_len: [lps[c] for c in choices]
+    try:
+        r = es.score_mcq(None, None, item, "cpu", 64)
+    finally:
+        es.choice_logprobs = real
+    assert (r["pick"], r["pick_norm"], r["longest"]) == (1, 0, 0)
+
+
+def test_above_chance_must_also_beat_the_longest_option():
+    def rec(correct, longest_is_answer):
+        return {"correct_norm": correct, "correct": correct, "chance": 0.25, "answer": 0, "longest": 0 if longest_is_answer else 1,
+                "g": "x"}
+    # 60 of 100 right, but the longest option is also the answer 60 times: no evidence of knowledge
+    same = [rec(i < 60, i < 60) for i in range(100)]
+    assert not es.summarise(same, lambda r: r["g"])["x"]["above_chance"]
+    better = [rec(i < 60, i < 20) for i in range(100)]
+    s = es.summarise(better, lambda r: r["g"])["x"]
+    assert s["above_chance"] and s["longest_option"] == 0.2
+    numeric = [{"correct_norm": True, "correct": True, "chance": 0.0, "answer": 3.0, "longest": None, "g": "x"}] * 5
+    assert es.summarise(numeric, lambda r: r["g"])["x"]["longest_option"] == 0.0
+
+
+def test_leakage_sees_the_first_word_as_it_appears_inside_a_document(tok):
+    question = "Calculate the stress in a steel rod of two metres that carries ten kilonewtons of tension force."
+    grams = cl.question_ngrams([{"id": "q", "question": question}], tok, 13, 8)["q"]
+    inside = tok.encode("Filler text. " + question, allowed_special=set())
+    found = np.isin(grams[1], cl.ngram_hashes(inside, grams[0]))
+    assert found.all()  # every window of the question, including the one with its first word

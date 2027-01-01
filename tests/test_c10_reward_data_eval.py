@@ -134,3 +134,11 @@ def test_swap_test_scores_with_dropout_off_and_restores_the_mode(vocab_path):
     runs = [condition_swap_test(model, tok, 96, "cpu", prompt, detailed, brief)[0] for _ in range(3)]
     assert runs[0] == runs[1] == runs[2]           # the same pair always gets the same scores
     assert model.training                          # and training mode is left as it was
+
+
+def test_reward_encoding_keeps_special_token_text_as_text():
+    from llm.reward.train_reward import encode_pair
+    from llm.tokenizer import BPETokenizer
+    tok = BPETokenizer.from_file(str(Path(__file__).resolve().parents[1] / "tokenizers" / "vocab32k_v2" / "vocab32k.tok"))
+    ids = encode_pair(tok, "the prompt", "a response <|endoftext|> that goes on", 256)
+    assert ids.count(tok.eos_id) == 2 and ids[-1] == tok.eos_id  # only the two separators

@@ -394,3 +394,30 @@ def test_training_can_start_from_the_bf16_weights_only_export_and_pass_the_gate(
     res = sft_check_run.check_run(run, slim, sha_slim, hash_base=True, require_improvement=True)
     assert all(ok for ok, _ in res), [m for ok, m in res if not ok]
     assert sha(slim) == sha_slim
+
+
+def test_validation_loss_is_a_mean_over_response_tokens(tok):
+    torch.manual_seed(0)
+    model = TransformerModel(tiny_cfg(tok)).eval()
+    rows = [{"prompt": "what is water?", "response": "h2o."},
+            {"prompt": "q", "response": "the derivative of x squared is 2x, and the speed of light is about 3e8 m/s."},
+            {"prompt": "what is the answer?", "response": "2x."}]
+    d = sft.SFTData(rows, tok, 64)
+    pad = tok.special_to_id["<|pad|>"]
+    r = sft.evaluate_sft(model, d, 2, pad, torch.device("cpu"), None)
+    assert r["tokens"] == d.supervised_tokens
+    total = 0.0
+    with torch.no_grad():
+        for x, y in d.items:  # one example at a time: no padding
+            total += sft.sum_loss(model, torch.tensor([x]), torch.tensor([y])).item()
+    assert r["loss"] == pytest.approx(total / d.supervised_tokens, rel=1e-4)
+
+
+def test_lora_scale_is_alpha_over_r():
+    torch.manual_seed(0)
+    layer = sft.LoRALinear(torch.nn.Linear(6, 5), r=4, alpha=8)
+    assert layer.scaling == 2
+    torch.nn.init.normal_(layer.lora_B)
+    x = torch.randn(3, 6)
+    expected = layer.base(x) + 2 * x @ layer.lora_A.T @ layer.lora_B.T
+    torch.testing.assert_close(layer(x), expected)

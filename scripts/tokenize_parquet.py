@@ -15,7 +15,7 @@ Text that cannot be encoded (lone surrogates from JSON escapes) is repaired, nev
   # fast token estimate without tokenizing (reads only char_count/domain, seconds not hours)
   python scripts/tokenize_parquet.py data/*.parquet --count-only --out runs/count
 
-  # real tokenization (train/val split by document hash, exact-duplicate drop inside each shard)
+  # real tokenization (train/val split by text hash, exact-duplicate drop inside each shard)
   python scripts/tokenize_parquet.py data/*.parquet --vocab vocab32k.tok --out runs/bins --workers 8 --dedup
 
 Writes per-shard ``<stem>.train.bin`` / ``<stem>.val.bin`` (valid TOK1 files), merges them into
@@ -46,7 +46,7 @@ from llm.tokenizer import BPETokenizer  # noqa: E402
 BATCH = 2000
 MOD = 1_000_000
 CHUNK_MB = 256
-RULE_VERSION = 4      # bump when v4_text / clean_text / the val split change: finished jobs are then recomputed
+RULE_VERSION = 5      # bump when v4_text / clean_text / the val split change: finished jobs are then recomputed
 _SURROGATE = re.compile("[\ud800-\udfff]")
 
 
@@ -212,9 +212,9 @@ def process_file(job) -> dict:
                 pd_["chars"] += len(text)
                 if count_only:
                     continue
-                id_col = "doc_id" if "doc_id" in d else "entity_id"
-                ident = d[id_col][i] if id_col in d and d[id_col][i] else key
-                is_val = (_h64(str(ident)) % MOD) < thresh
+                # Split on the text itself, not on doc_id: two copies of a document with different ids would otherwise
+                # land on different sides (results/val_overlap.json found 53 such copies in scidisc's validation file).
+                is_val = (key % MOD) < thresh
                 ids = tok.encode(text, allowed_special=set())
                 ids.append(tok.eos_id)
                 np.asarray(ids, dtype="<u2").tofile(fval if is_val else ftrain)

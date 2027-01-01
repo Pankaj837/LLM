@@ -385,7 +385,7 @@ def _retain_losses(model, specs: List[str], cfg: SFTConfig, vocab_size: int, dev
         if not sep:
             raise ValueError(f"retain_val expects NAME=PATH, got {spec!r}")
         ds = TokenDataset(path, cfg.retain_seq_len, vocab_size)
-        out[name] = evaluate_bin(model, ds, 4, cfg.retain_batches, device, amp_dtype)["val_loss"]
+        out[name] = evaluate_bin(model, ds, 4, cfg.retain_batches, device, amp_dtype, spread=True)["val_loss"]
     return out
 
 
